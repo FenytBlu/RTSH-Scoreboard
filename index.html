@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RT Signature Homes — Team Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9A84C;--gold2:#E8C56A;--gold-dim:#7A5C1E;
+  --blue:#4A9EDB;--blue2:#6BB5F0;--blue-dim:#1E4A7A;
+  --ink:#0E0E0E;--surface:#161616;--s2:#1E1E1E;--s3:#252525;--s4:#2C2C2C;
+  --border:#2A2A2A;--border2:#363636;
+  --text:#E8E8E8;--text2:#A0A0A0;--text3:#5A5A5A;
+  --green:#2ECC71;--green-dk:#0d2b18;
+  --red:#E74C3C;  --red-dk:#2b0d0d;
+  --amber:#F39C12;--amber-dk:#2b1e05;
+  --r:6px;--rl:10px;
+  --accent:var(--gold);--accent2:var(--gold2);--accent-dim:var(--gold-dim);
+  --font-display:'Cormorant Garamond',Georgia,serif;
+  --font-body:'DM Sans',system-ui,sans-serif;
+}
+html{font-size:14px;-webkit-font-smoothing:antialiased}
+body{background:var(--ink);color:var(--text);font-family:var(--font-body);min-height:100vh;overflow-x:hidden}
+button,input,select,textarea{font-family:var(--font-body);font-size:inherit;cursor:pointer}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── Portal switcher ─────────────────────────────────── */
+.portal-bar{
+  background:#0A0A0A;border-bottom:1px solid var(--border);
+  padding:8px 24px;display:flex;align-items:center;gap:8px;
+  position:sticky;top:0;z-index:30;
+}
+.portal-eyebrow{font-size:9px;letter-spacing:3px;color:var(--text3);text-transform:uppercase;margin-right:8px}
+.portal-btn{
+  padding:5px 16px;border-radius:20px;border:1px solid var(--border);
+  background:transparent;color:var(--text3);font-size:11px;font-weight:500;
+  transition:all .15s;letter-spacing:.3px;
+}
+.portal-btn:hover{color:var(--text2);border-color:var(--border2)}
+.portal-btn.active-conf{border-color:var(--gold-dim);color:var(--gold);background:rgba(201,168,76,.1)}
+.portal-btn.active-sales{border-color:#7a1a12;color:var(--red);background:rgba(231,76,60,.1);box-shadow:0 0 10px rgba(231,76,60,.15)}
+
+/* ── Sync dot ────────────────────────────────────────── */
+.sdot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;flex-shrink:0;vertical-align:middle}
+.sdot.green{background:var(--green);box-shadow:0 0 5px var(--green)}
+.sdot.amber{background:var(--amber);animation:pulse 1s infinite}
+.sdot.red{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-lbl{font-size:10px;color:var(--text3);display:flex;align-items:center;gap:3px}
+
+/* ── Load screen ─────────────────────────────────────── */
+#loadScreen{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:500;gap:14px;transition:opacity .3s}
+#loadScreen .spinner{width:32px;height:32px;border:2px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadMsg{font-size:12px;color:var(--text3)}
+#loadErr{font-size:11px;color:var(--red);text-align:center;max-width:380px;line-height:1.7;display:none;white-space:pre-line;background:var(--red-dk);border:1px solid rgba(231,76,60,.2);border-radius:var(--r);padding:12px 16px}
+
+/* ── Topbar ──────────────────────────────────────────── */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:37px;z-index:20}
+.brand-eyebrow{font-size:9px;letter-spacing:4px;color:var(--accent-dim);text-transform:uppercase;font-weight:600;display:block}
+.brand-name{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--text);letter-spacing:.5px;line-height:1.1}
+.brand-name span:not([style]){color:var(--accent)}
+.top-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.kpi{display:flex;flex-direction:column;align-items:flex-end}
+.kpi-num{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--accent);line-height:1}
+.kpi-lbl{font-size:9px;color:var(--text3);letter-spacing:.5px;margin-top:2px}
+
+/* ── Nav ─────────────────────────────────────────────── */
+nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;flex-wrap:wrap;position:sticky;top:97px;z-index:19}
+.nav-btn{padding:11px 18px;border:none;background:transparent;color:var(--text3);font-size:11px;font-weight:500;border-bottom:2px solid transparent;transition:color .15s,border-color .15s;letter-spacing:.3px;white-space:nowrap}
+.nav-btn:hover{color:var(--text2)}
+.nav-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── Main ────────────────────────────────────────────── */
+.main{max-width:1320px;margin:0 auto;padding:22px 24px}
+.portal{display:none}.portal.active{display:block}
+.view{display:none}.view.active{display:block}
+
+/* ── Cards ───────────────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rl);padding:18px 20px;margin-bottom:14px}
+.card-title{font-size:9px;letter-spacing:2.5px;color:var(--accent-dim);text-transform:uppercase;font-weight:600;margin-bottom:14px}
+#portal-conf  .card{border-color:var(--gold-dim);box-shadow:0 0 0 1px rgba(201,168,76,.08),0 2px 12px rgba(201,168,76,.06)}
+#portal-sales .card{border-color:#7a1a12;box-shadow:0 0 0 1px rgba(231,76,60,.08),0 2px 12px rgba(231,76,60,.06)}
+
+/* ── Metric grid ─────────────────────────────────────── */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.mc{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;position:relative;overflow:hidden}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent-dim),transparent);opacity:.5}
+.mc-lbl{font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px}
+.mc-val{font-family:var(--font-display);font-size:1.7rem;font-weight:700;color:var(--text);line-height:1}
+.mc-sub{font-size:9px;color:var(--text3);margin-top:4px}
+#portal-conf  .mc{border-color:var(--gold-dim);box-shadow:0 0 0 1px rgba(201,168,76,.08),0 2px 8px rgba(201,168,76,.06)}
+#portal-sales .mc{border-color:#7a1a12;box-shadow:0 0 0 1px rgba(231,76,60,.08),0 2px 8px rgba(231,76,60,.06)}
+.bar-bg{background:var(--s4);border-radius:2px;height:3px;overflow:hidden;margin-top:6px}
+.bar-fill{height:3px;border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+
+/* ── Period Tabs ─────────────────────────────────────── */
+.ptabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.ptab{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text3);font-size:11px;font-weight:500;transition:all .15s}
+.ptab:hover{color:var(--text2);border-color:var(--border2)}
+.ptab.active{border-color:var(--accent-dim);color:var(--accent);background:rgba(201,168,76,.07)}
+#portal-sales .ptab.active{background:rgba(231,76,60,.07)}
+#portal-sales .cal-mode-btn.active{background:rgba(231,76,60,.07)}
+
+/* ── Tables ──────────────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{padding:9px 12px;font-size:9px;letter-spacing:1.5px;color:var(--accent-dim);text-transform:uppercase;font-weight:600;border-bottom:1px solid var(--border);background:var(--ink);white-space:nowrap}
+th.c{text-align:center}
+td{padding:10px 12px;border-bottom:.5px solid var(--border);color:var(--text2);vertical-align:middle}
+td.c{text-align:center}
+tbody tr{transition:background .1s}
+tbody tr:hover td{background:var(--s2)}
+tbody tr:last-child td{border-bottom:none}
+
+/* ── Badges ──────────────────────────────────────────── */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:600;letter-spacing:.3px}
+.badge.good{color:var(--green);background:var(--green-dk);border:1px solid rgba(46,204,113,.15)}
+.badge.warn{color:var(--amber);background:var(--amber-dk);border:1px solid rgba(243,156,18,.15)}
+.badge.bad{color:var(--red);background:var(--red-dk);border:1px solid rgba(231,76,60,.15)}
+
+/* ── Avatar ──────────────────────────────────────────── */
+.av{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;margin-right:10px;vertical-align:middle;border:1px solid transparent}
+
+/* ── Buttons ─────────────────────────────────────────── */
+.btn{padding:7px 16px;border-radius:var(--r);border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:11px;font-weight:500;transition:all .15s;letter-spacing:.2px}
+.btn:hover:not(:disabled){background:var(--s3);color:var(--text);border-color:var(--border2)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-gold{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:600}
+.btn-gold:hover:not(:disabled){background:var(--gold2);border-color:var(--gold2);color:var(--ink)}
+.btn-blue{background:var(--blue);color:var(--ink);border-color:var(--blue);font-weight:600}
+.btn-blue:hover:not(:disabled){background:var(--blue2);border-color:var(--blue2);color:var(--ink)}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red);font-weight:600}
+.btn-red:hover:not(:disabled){background:#c0392b;border-color:#c0392b;color:#fff}
+.btn-sm{padding:4px 10px;font-size:10px}
+.btn-danger{border-color:#4a1a1a;color:#e88}
+.btn-danger:hover:not(:disabled){background:var(--red-dk);border-color:#6a2020}
+
+/* ── Forms ───────────────────────────────────────────── */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.flabel{font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px;display:block}
+.finput{width:100%;background:var(--s2);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);padding:8px 11px;font-size:12px;transition:border-color .15s}
+.finput:focus{outline:none;border-color:var(--accent-dim)}
+.finput option{background:var(--s3)}
+.factions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ferr{font-size:11px;color:var(--red)}
+.fok{font-size:11px;color:var(--green)}
+
+/* ── Toast ───────────────────────────────────────────── */
+.toast{position:fixed;bottom:24px;right:24px;padding:10px 18px;border-radius:var(--r);font-size:11px;font-weight:500;z-index:999;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;max-width:300px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.success{background:var(--green-dk);color:var(--green);border:1px solid rgba(46,204,113,.2)}
+.toast.error{background:var(--red-dk);color:#f88;border:1px solid rgba(231,76,60,.2)}
+
+/* ── Modal ───────────────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px;backdrop-filter:blur(4px)}
+.modal{background:var(--s2);border:1px solid var(--border2);border-radius:var(--rl);padding:28px;max-width:420px;width:100%}
+.modal h2{font-family:var(--font-display);font-size:1.2rem;margin-bottom:10px;color:var(--text);font-weight:600}
+.modal p{font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:18px}
+.mbtns{display:flex;gap:8px}
+
+/* ── Period sections ─────────────────────────────────── */
+.psec{margin-bottom:22px}
+.phead{display:flex;align-items:center;gap:10px;margin-bottom:9px;flex-wrap:wrap}
+.plbl{font-family:var(--font-display);font-size:1.1rem;font-weight:600;color:var(--accent)}
+.pill{padding:2px 10px;border-radius:20px;font-size:10px;background:var(--s3);color:var(--text3);border:1px solid var(--border)}
+
+/* ── Agent detail cards ──────────────────────────────── */
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:9px;margin-bottom:12px}
+.pc{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px}
+.pc-lbl{font-size:9px;letter-spacing:2px;color:var(--accent-dim);text-transform:uppercase;font-weight:600;margin-bottom:9px}
+.pc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+.pc-sl{font-size:9px;color:var(--text3)}
+.pc-sv{font-family:var(--font-display);font-size:1.35rem;font-weight:700;color:var(--text);line-height:1.1}
+.badge-row{display:flex;gap:5px;flex-wrap:wrap}
+
+/* ── Roster ──────────────────────────────────────────── */
+.roster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.rcard{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.rleft{display:flex;align-items:center;min-width:0}
+.rname{font-weight:500;color:var(--text);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsub{font-size:10px;color:var(--text3);margin-top:1px}
+
+/* ── Chart ───────────────────────────────────────────── */
+.chart{margin:4px 0 2px}
+.crow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cagent{font-size:10px;color:var(--text2);width:82px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+.cbg{flex:1;display:flex;flex-direction:column;gap:2px}
+.cbar-wrap{width:100%;height:6px;background:var(--s4);border-radius:3px;overflow:hidden}
+.cbar-fill{height:6px;border-radius:3px;transition:width .5s}
+.cval{font-size:10px;color:var(--text3);width:80px;text-align:right;flex-shrink:0}
+
+/* ── Misc ────────────────────────────────────────────── */
+.sold{font-weight:700;color:var(--accent)}
+.top-pip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:12px;font-size:9px;font-weight:700;background:var(--accent);color:var(--ink);letter-spacing:.5px;vertical-align:middle}
+
+/* ── Threshold settings ──────────────────────────────── */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tcard{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.tcard h3{font-size:11px;color:var(--text2);font-weight:600;margin-bottom:10px}
+.trow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.trow label{font-size:10px;color:var(--text3);width:95px;flex-shrink:0}
+.trow input{width:64px;background:var(--s3);border:1px solid var(--border2);border-radius:5px;color:var(--text);padding:5px 8px;font-size:11px;text-align:center}
+.trow input:focus{outline:none;border-color:var(--accent-dim)}
+
+/* ── Calendar nav ────────────────────────────────────── */
+.cal-nav{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.cal-mode-tabs{display:flex;gap:4px}
+.cal-mode-btn{padding:5px 13px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text3);font-size:11px;font-weight:500;transition:all .15s}
+.cal-mode-btn:hover{color:var(--text2)}
+.cal-mode-btn.active{border-color:var(--accent-dim);color:var(--accent);background:rgba(201,168,76,.07)}
+.cal-arrow{padding:5px 11px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--text2);font-size:13px;transition:all .15s;line-height:1}
+.cal-arrow:hover{background:var(--s3);color:var(--text)}
+.cal-lbl{font-family:var(--font-display);font-size:1.05rem;font-weight:600;color:var(--text);flex:1;text-align:center;min-width:200px}
+.cal-today-btn{padding:5px 12px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--text3);font-size:10px;transition:all .15s}
+.cal-today-btn:hover{background:var(--s3);color:var(--text2)}
+
+/* ── Offline banner ──────────────────────────────────── */
+#offlineBanner{display:none;background:#1a1200;border-bottom:1px solid var(--amber);padding:7px 24px;font-size:11px;color:var(--amber);text-align:center}
+
+.doc-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 14px;border-radius:var(--r);
+  background:var(--s2);border:1px solid var(--border);
+  margin-bottom:8px;transition:background .15s;
+}
+.doc-item:hover{background:var(--s3)}
+.doc-icon{font-size:22px;flex-shrink:0;width:32px;text-align:center}
+.doc-info{flex:1;min-width:0}
+.doc-name{font-weight:500;color:var(--text);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-meta{font-size:10px;color:var(--text3);margin-top:2px}
+.doc-zone-active{border-color:var(--blue)!important;background:rgba(74,158,219,.07)!important}
+
+/* ══════════════════════════════════════════════════════
+   WELCOME / CINEMATIC SCREEN
+══════════════════════════════════════════════════════ */
+#welcomeScreen{
+  position:fixed;inset:0;
+  background:#000;
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:490;overflow:hidden;
+  transition:opacity .5s ease;
+}
+
+/* Deep vignette */
+#welcomeScreen::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 50%, rgba(201,168,76,.13) 0%, rgba(201,168,76,.04) 40%, transparent 65%),
+    radial-gradient(ellipse 100% 100% at 50% 0%,   #000 0%, transparent 50%),
+    radial-gradient(ellipse 100% 100% at 50% 100%, #000 0%, transparent 50%),
+    radial-gradient(ellipse 40% 100% at 0% 50%,   #000 0%, transparent 60%),
+    radial-gradient(ellipse 40% 100% at 100% 50%, #000 0%, transparent 60%);
+  pointer-events:none;z-index:1;
+}
+
+/* Cinematic letterbox bars */
+#welcomeScreen::after{
+  content:'';position:absolute;inset:0;
+  background:
+    linear-gradient(#000 0%, #000 3%, transparent 3%, transparent 97%, #000 97%, #000 100%);
+  pointer-events:none;z-index:2;
+}
+
+/* Slow gold shimmer sweep */
+#wShimmer{
+  position:absolute;inset:0;z-index:1;
+  background:linear-gradient(105deg,transparent 30%,rgba(201,168,76,.04) 50%,transparent 70%);
+  animation:wSweep 4s 0s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes wSweep{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
+
+/* ── Phase 1: Cinematic ────────────────────────────── */
+#wPhase1{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  pointer-events:none;z-index:3;
+}
+.wc-top-rule{
+  width:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  animation:wRuleIn .35s .0s cubic-bezier(.22,1,.36,1) forwards;
+  opacity:0;
+}
+.wc-brand{
+  font-family:var(--font-display);
+  font-size:clamp(2.1rem,6vw,4.125rem);
+  font-weight:700;
+  background:linear-gradient(180deg,var(--gold2) 0%,var(--gold) 50%,#8a6200 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:8px;text-transform:uppercase;
+  line-height:1;text-align:center;
+  opacity:0;
+  filter:blur(0px);
+  animation:wFlickerFull 1.5s .1s linear forwards;
+  text-shadow:none;
+  position:relative;
+}
+/* Gold halo behind brand */
+#wHalo{
+  position:absolute;
+  width:clamp(300px,60vw,600px);height:clamp(120px,20vw,200px);
+  background:radial-gradient(ellipse at 50% 50%,rgba(201,168,76,.22) 0%,rgba(201,168,76,.08) 40%,transparent 70%);
+  filter:blur(28px);
+  animation:wHaloPulse 1.5s .1s linear forwards;
+  pointer-events:none;z-index:0;
+}
+@keyframes wHaloPulse{
+  0%   {opacity:0}
+  10%  {opacity:.6}
+  40%  {opacity:.3}
+  45%  {opacity:.0}
+  50%  {opacity:.9}
+  55%  {opacity:.1}
+  60%  {opacity:.8}
+  75%  {opacity:.5}
+  88%  {opacity:.4}
+  95%  {opacity:.1}
+  100% {opacity:0}
+}
+.wc-brand::after{
+  content:attr(data-text);
+  position:absolute;inset:0;
+  font-family:var(--font-display);
+  font-size:inherit;font-weight:700;letter-spacing:8px;
+  color:transparent;
+  text-shadow:0 0 40px rgba(201,168,76,.5),0 0 80px rgba(201,168,76,.2);
+  -webkit-text-fill-color:transparent;
+  background:none;
+  animation:wGlowPulse 1s .1s linear forwards;
+  pointer-events:none;
+}
+@keyframes wGlowPulse{
+  0%,100%{opacity:0}
+  40%,60%{opacity:1}
+}
+.wc-bot-rule{
+  width:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  animation:wRuleIn .35s .55s cubic-bezier(.22,1,.36,1) forwards;
+  opacity:0;
+}
+.wc-tag{
+  font-size:9px;letter-spacing:8px;color:rgba(255,255,255,.25);
+  text-transform:uppercase;font-weight:400;
+  opacity:0;animation:wTagIn .5s .65s ease forwards;
+  margin-top:16px;
+}
+@keyframes wRuleIn{
+  0%  {width:0;opacity:0}
+  100%{width:clamp(160px,35vw,320px);opacity:.6}
+}
+@keyframes wTagIn{
+  from{opacity:0;letter-spacing:12px}
+  to  {opacity:1;letter-spacing:8px}
+}
+
+/* ── The flicker — 1 second, max drama ─────────────── */
+@keyframes wFlickerFull{
+  0%   {opacity:0}
+  3%   {opacity:.7}
+  4%   {opacity:0}
+  6%   {opacity:.9}
+  7%   {opacity:.05}
+  9%   {opacity:.85}
+  10%  {opacity:.15}
+  13%  {opacity:.95}
+  14%  {opacity:.4}
+  /* chaos peak */
+  38%  {opacity:.8}
+  40%  {opacity:0}
+  41%  {opacity:.9}
+  42%  {opacity:0}
+  44%  {opacity:.85}
+  45%  {opacity:.02}
+  47%  {opacity:.95}
+  48%  {opacity:0}
+  50%  {opacity:.9}
+  51%  {opacity:0}
+  53%  {opacity:.8}
+  54%  {opacity:.03}
+  56%  {opacity:.9}
+  57%  {opacity:0}
+  59%  {opacity:.75}
+  60%  {opacity:.05}
+  62%  {opacity:.85}
+  /* wind down */
+  65%  {opacity:.7}
+  68%  {opacity:.88}
+  71%  {opacity:.55}
+  74%  {opacity:.82}
+  77%  {opacity:.6}
+  80%  {opacity:.78}
+  /* fade out */
+  84%  {opacity:.65}
+  88%  {opacity:.3}
+  92%  {opacity:.45}
+  95%  {opacity:.1}
+  98%  {opacity:.2}
+  100% {opacity:0}
+}
+
+/* ── Phase 2: Department select ────────────────────── */
+#wPhase2{
+  position:absolute;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  opacity:0;transition:opacity .45s ease;
+  z-index:3;
+}
+.ws-eyebrow{
+  font-size:9px;letter-spacing:7px;color:var(--red);
+  text-transform:uppercase;margin-bottom:40px;
+  text-shadow:0 0 14px rgba(231,76,60,.4);
+  animation:wTagIn .5s ease both;
+}
+.ws-cards{
+  display:flex;gap:20px;flex-wrap:wrap;
+  justify-content:center;padding:0 28px;
+}
+
+/* Base card */
+.ws-card{
+  width:210px;
+  background:linear-gradient(160deg,#111 0%,#0c0c0c 100%);
+  border-radius:10px;padding:36px 24px 30px;
+  text-align:center;cursor:pointer;
+  position:relative;overflow:hidden;
+  transition:transform .22s cubic-bezier(.4,0,.2,1),box-shadow .22s ease;
+}
+
+/* Outer glow ring — always visible, intensifies on hover */
+.ws-card.conf-card{
+  border:1px solid rgba(201,168,76,.45);
+  box-shadow:
+    0 0 12px rgba(201,168,76,.18),
+    0 0 28px rgba(201,168,76,.08),
+    inset 0 0 0 1px rgba(201,168,76,.06);
+}
+.ws-card.sales-card{
+  border:1px solid rgba(231,76,60,.45);
+  box-shadow:
+    0 0 12px rgba(231,76,60,.18),
+    0 0 28px rgba(231,76,60,.08),
+    inset 0 0 0 1px rgba(231,76,60,.06);
+}
+
+/* Hover — stronger glow + lift */
+.ws-card.conf-card:hover{
+  transform:translateY(-6px);
+  box-shadow:
+    0 0 20px rgba(201,168,76,.45),
+    0 0 50px rgba(201,168,76,.18),
+    0 0 90px rgba(201,168,76,.07),
+    inset 0 0 0 1px rgba(201,168,76,.12);
+  border-color:rgba(201,168,76,.75);
+}
+.ws-card.sales-card:hover{
+  transform:translateY(-6px);
+  box-shadow:
+    0 0 20px rgba(231,76,60,.45),
+    0 0 50px rgba(231,76,60,.18),
+    0 0 90px rgba(231,76,60,.07),
+    inset 0 0 0 1px rgba(231,76,60,.12);
+  border-color:rgba(231,76,60,.75);
+}
+
+/* Top edge shimmer line */
+.ws-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+}
+.ws-card.conf-card::before{
+  background:linear-gradient(90deg,transparent,rgba(201,168,76,.9),transparent);
+}
+.ws-card.sales-card::before{
+  background:linear-gradient(90deg,transparent,rgba(231,76,60,.9),transparent);
+}
+
+/* Inner background glow */
+.ws-card::after{
+  content:'';position:absolute;inset:0;
+  border-radius:10px;pointer-events:none;
+  transition:opacity .22s;opacity:0;
+}
+.ws-card.conf-card::after{
+  background:radial-gradient(ellipse 80% 60% at 50% 100%,rgba(201,168,76,.07) 0%,transparent 70%);
+}
+.ws-card.sales-card::after{
+  background:radial-gradient(ellipse 80% 60% at 50% 100%,rgba(231,76,60,.07) 0%,transparent 70%);
+}
+.ws-card:hover::after{opacity:1}
+
+.ws-icon{
+  font-size:26px;margin-bottom:16px;display:block;
+  filter:drop-shadow(0 0 6px currentColor);
+}
+.ws-name{
+  font-family:var(--font-display);font-size:1.25rem;font-weight:700;
+  letter-spacing:1.5px;margin-bottom:8px;text-transform:uppercase;
+}
+.conf-card  .ws-name{
+  color:var(--gold);
+  text-shadow:0 0 14px rgba(201,168,76,.4);
+}
+.sales-card .ws-name{
+  color:var(--red);
+  text-shadow:0 0 14px rgba(231,76,60,.4);
+}
+.ws-divider{
+  width:28px;height:1px;margin:0 auto 10px;
+}
+.conf-card  .ws-divider{background:rgba(201,168,76,.35)}
+.sales-card .ws-divider{background:rgba(231,76,60,.35)}
+.ws-desc{
+  font-size:10px;color:rgba(255,255,255,.22);
+  line-height:1.65;letter-spacing:.3px;
+}
+.ws-foot{
+  margin-top:44px;font-size:8px;letter-spacing:6px;
+  color:var(--gold);text-transform:uppercase;
+  text-shadow:0 0 12px rgba(201,168,76,.35);
+  opacity:.7;
+}
+@media(max-width:480px){.ws-card{width:calc(100vw - 72px)}}
+
+/* ── Nav slogan ──────────────────────────────────────── */
+.nav-slogan{
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6px 20px 6px 16px;
+  border-left:1px solid rgba(231,76,60,.2);
+  gap:2px;flex-shrink:0;
+}
+.nav-slogan-line{
+  font-family:var(--font-display);font-size:11px;font-weight:700;
+  color:var(--red);letter-spacing:.8px;font-style:italic;
+  white-space:nowrap;line-height:1.5;
+  text-shadow:0 0 14px rgba(231,76,60,.35);
+}
+@media(max-width:640px){.nav-slogan{display:none}}
+.arena-drop-active{border-color:var(--red)!important;background:rgba(231,76,60,.1)!important}
+.arena-row{
+  display:flex;align-items:center;gap:14px;
+  padding:13px 16px;border-radius:var(--r);margin-bottom:8px;
+  background:var(--s2);border:1px solid var(--border);
+  transition:background .15s;position:relative;overflow:hidden;
+}
+.arena-row:hover{background:var(--s3)}
+.arena-row.rank-1{border-color:#7a1a12;background:linear-gradient(90deg,rgba(231,76,60,.08) 0%,var(--s2) 60%)}
+.arena-row.rank-2{border-color:#4a4a4a;background:linear-gradient(90deg,rgba(184,184,184,.05) 0%,var(--s2) 60%)}
+.arena-row.rank-3{border-color:#4a3020;background:linear-gradient(90deg,rgba(160,113,74,.07) 0%,var(--s2) 60%)}
+.arena-rank{font-family:var(--font-display);font-size:1.5rem;font-weight:700;width:32px;text-align:center;flex-shrink:0;line-height:1}
+.arena-name{font-weight:600;color:var(--text);font-size:13px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-nis{font-family:var(--font-display);font-size:1.3rem;font-weight:700;color:var(--red);flex-shrink:0;min-width:80px;text-align:right}
+.arena-bar-wrap{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--s4)}
+.arena-bar{height:2px;border-radius:1px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+
+@media(max-width:640px){
+  .portal-bar,.topbar,.main{padding:8px 14px}
+  nav{padding:0 14px;top:88px}
+  .mgrid{grid-template-columns:repeat(2,1fr)}
+  .nav-btn{padding:9px 12px;font-size:11px}
+}
+</style>
+</head>
+<body>
+
+<!-- Load screen -->
+<div id="loadScreen">
+  <div style="font-family:var(--font-display);font-size:14px;color:var(--gold);letter-spacing:3px;text-transform:uppercase">RT Signature Homes</div>
+  <div class="spinner"></div>
+  <div id="loadMsg">Connecting…</div>
+  <div id="loadErr"></div>
+  <button id="loadRetry" class="btn btn-gold" style="display:none" onclick="location.reload()">Retry</button>
+</div>
+
+<!-- Welcome / Department select screen -->
+<div id="welcomeScreen">
+  <div id="wShimmer"></div>
+  <div id="wPhase1">
+    <div id="wHalo"></div>
+    <div class="wc-top-rule"></div>
+    <div class="wc-brand" data-text="RT Signature Homes">RT Signature Homes</div>
+    <div class="wc-bot-rule"></div>
+    <div class="wc-tag">Performance Dashboard</div>
+  </div>
+  <div id="wPhase2">
+    <div class="ws-eyebrow">Select Department</div>
+    <div class="ws-cards">
+      <div class="ws-card conf-card" onclick="wSelectPortal('conf')">
+        <span class="ws-icon">📞</span>
+        <div class="ws-name">Confirmation Team</div>
+        <div class="ws-divider"></div>
+        <div class="ws-desc">Appointment setting &amp;<br>confirmation tracking</div>
+      </div>
+      <div class="ws-card sales-card" onclick="wSelectPortal('sales')">
+        <span class="ws-icon">🏠</span>
+        <div class="ws-name">Sales Team</div>
+        <div class="ws-divider"></div>
+        <div class="ws-desc">In-home sales performance<br>&amp; scoreboard</div>
+      </div>
+    </div>
+    <div class="ws-foot">RT Signature Homes</div>
+  </div>
+</div>
+
+<!-- Offline banner -->
+<div id="offlineBanner">⚠ Offline — changes will sync when connection returns.</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Confirm modal -->
+<div class="overlay" id="confirmModal" style="display:none">
+  <div class="modal"><h2 id="cTitle">Confirm</h2><p id="cMsg"></p>
+    <div class="mbtns">
+      <button class="btn btn-danger" id="cOk">Confirm</button>
+      <button class="btn" onclick="cm('confirmModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit rep modal (shared) -->
+<div class="overlay" id="editRepModal" style="display:none">
+  <div class="modal">
+    <h2>Edit Name</h2>
+    <p>Renames this rep and updates all their logged entries instantly for everyone.</p>
+    <label class="flabel">New Name</label>
+    <input class="finput" id="editRepInput" style="margin-bottom:16px" onkeydown="if(event.key==='Enter')saveRepEdit()">
+    <div class="mbtns">
+      <button class="btn btn-gold" onclick="saveRepEdit()">Save</button>
+      <button class="btn" onclick="cm('editRepModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manager Permissions modal -->
+<div class="overlay" id="mgrModal" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="font-size:28px;margin-bottom:8px">🔐</div>
+      <h2 style="margin-bottom:4px">Manager Permissions</h2>
+      <p style="font-size:11px;color:var(--text3);margin:0">This area requires manager access.</p>
+    </div>
+    <label class="flabel">Manager Password</label>
+    <input class="finput" type="password" id="mgrPwInput"
+           style="margin-bottom:8px;letter-spacing:4px;font-size:16px"
+           onkeydown="if(event.key==='Enter')checkMgrPassword()"
+           placeholder="••••">
+    <div id="mgrPwErr" style="font-size:11px;color:var(--red);min-height:16px;margin-bottom:12px"></div>
+    <div class="mbtns">
+      <button class="btn btn-gold" onclick="checkMgrPassword()">Enter</button>
+      <button class="btn" onclick="cm('mgrModal');_mgrPendingView=null;_mgrPendingBtn=null;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Conf password modal -->
+<div class="overlay" id="confAuthModal" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <h2>Confirmation Team</h2>
+    <p>Enter the password to access the Confirmation Team portal.</p>
+    <label class="flabel">Password</label>
+    <input class="finput" type="password" id="confPwInput"
+           style="margin-bottom:8px;letter-spacing:4px;font-size:16px"
+           onkeydown="if(event.key==='Enter')checkConfPassword()"
+           placeholder="••••">
+    <div id="confPwErr" style="font-size:11px;color:var(--red);min-height:16px;margin-bottom:12px"></div>
+    <div class="mbtns">
+      <button class="btn btn-gold" onclick="checkConfPassword()">Enter</button>
+      <button class="btn" onclick="cm('confAuthModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sales password modal -->
+<div class="overlay" id="salesAuthModal" style="display:none">
+  <div class="modal" style="max-width:360px">
+    <h2>Sales Portal</h2>
+    <p>Enter the password to access the Sales Team portal.</p>
+    <label class="flabel">Password</label>
+    <input class="finput" type="password" id="salesPwInput"
+           style="margin-bottom:8px;letter-spacing:4px;font-size:16px"
+           onkeydown="if(event.key==='Enter')checkSalesPassword()"
+           placeholder="••••">
+    <div id="salesPwErr" style="font-size:11px;color:var(--red);min-height:16px;margin-bottom:12px"></div>
+    <div class="mbtns">
+      <button class="btn btn-gold" onclick="checkSalesPassword()">Enter</button>
+      <button class="btn" onclick="cm('salesAuthModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Portal bar -->
+<div class="portal-bar">
+  <span class="portal-eyebrow">RT Signature Homes</span>
+  <button class="portal-btn" id="pbConf"  onclick="switchPortal('conf')">📞 Confirmation Team</button>
+  <button class="portal-btn"             id="pbSales" onclick="switchPortal('sales')">🏠 Sales Team</button>
+</div>
+
+<!-- ═══════════════ CONFIRMATION PORTAL ═══════════════ -->
+<div class="portal" id="portal-conf">
+
+  <div class="topbar" id="topbar-conf">
+    <div>
+      <span class="brand-eyebrow">Confirmation Team</span>
+      <span class="brand-name">Tracker <span>&amp; Scoreboard</span></span>
+    </div>
+    <div class="top-right">
+      <div class="sync-lbl"><span class="sdot amber" id="sdot"></span><span id="stxt">Connecting…</span></div>
+      <div class="kpi"><span class="kpi-num" id="cTopKpi">—</span><span class="kpi-lbl">sales this month</span></div>
+      <button class="btn" style="font-size:10px;padding:5px 12px" onclick="confirmReset('conf')">Reset</button>
+    </div>
+  </div>
+
+  <nav id="nav-conf">
+    <button class="nav-btn active" data-view="c-overview"  onclick="sv('c-overview',this,'conf')">Overview</button>
+    <button class="nav-btn"        data-view="c-by-period" onclick="sv('c-by-period',this,'conf')">By Period</button>
+    <button class="nav-btn"        data-view="c-history"   onclick="sv('c-history',this,'conf')">History</button>
+    <button class="nav-btn"        data-view="c-agent"     onclick="sv('c-agent',this,'conf')">Rep Detail</button>
+    <button class="nav-btn"        data-view="c-log"       onclick="sv('c-log',this,'conf')">Log Entry</button>
+    <button class="nav-btn"        data-view="c-team"      onclick="sv('c-team',this,'conf')">Manage Team</button>
+    <button class="nav-btn"        data-view="c-settings"  onclick="sv('c-settings',this,'conf')">Settings</button>
+  </nav>
+
+  <div class="main">
+
+    <!-- CONF: Overview -->
+    <div class="view active" id="view-c-overview">
+      <div class="cal-nav">
+        <div class="cal-mode-tabs">
+          <button class="cal-mode-btn" id="cCalDay"   onclick="calSetMode('conf','day')">Day</button>
+          <button class="cal-mode-btn" id="cCalWeek"  onclick="calSetMode('conf','week')">Week</button>
+          <button class="cal-mode-btn active" id="cCalMonth" onclick="calSetMode('conf','month')">Month</button>
+        </div>
+        <button class="cal-arrow" onclick="calNav('conf',-1)">&#8592;</button>
+        <span class="cal-lbl" id="cCalLbl"></span>
+        <button class="cal-arrow" onclick="calNav('conf',+1)">&#8594;</button>
+        <button class="cal-today-btn" onclick="calGoToday('conf')">Today</button>
+      </div>
+      <div class="mgrid" id="cOvMetrics"></div>
+      <div class="card"><div class="card-title" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">Appts Set · Sold <span style="font-size:9px;font-weight:400;letter-spacing:0;text-transform:none;display:flex;gap:8px"><span style="color:var(--green)">■ Appts Set</span><span style="color:var(--gold)">■ Sold</span></span></div><div class="chart" id="cOvChart"></div></div>
+      <div class="card"><div class="card-title" id="cOvTableTitle">Agent Rankings</div><div class="tbl-wrap"><table id="cOvTable"></table></div></div>
+    </div>
+
+    <!-- CONF: By Period -->
+    <div class="view" id="view-c-by-period"><div id="cBpContent"></div></div>
+
+    <!-- CONF: History -->
+    <div class="view" id="view-c-history">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+        <label class="flabel" style="margin:0">Month:</label>
+        <select class="finput" style="width:auto;min-width:160px" id="cHistSel" onchange="_histMonthConf=this.value;renderHistory('conf')"></select>
+        <span style="font-size:10px;color:var(--text3)" id="cHistCount"></span>
+      </div>
+      <div class="mgrid" id="cHistMetrics"></div>
+      <div class="card"><div class="card-title">Rankings — <span id="cHistLbl"></span></div><div class="tbl-wrap"><table id="cHistTable"></table></div></div>
+      <div class="card"><div class="card-title">Daily Breakdown — <span id="cHistLbl2"></span></div><div class="tbl-wrap"><table id="cHistDayTable"></table></div></div>
+    </div>
+
+    <!-- CONF: Rep Detail -->
+    <div class="view" id="view-c-agent">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+        <label class="flabel" style="margin:0">Rep:</label>
+        <select class="finput" style="width:auto;min-width:210px" id="cRepSel" onchange="_dagentConf=this.value;renderRepDetail('conf')"></select>
+      </div>
+      <div class="card"><div class="card-title">Performance by Period</div><div class="pcards" id="cRepPCards"></div></div>
+      <div class="card"><div class="card-title">All-Time History — by Month</div><div class="tbl-wrap"><table id="cRepHistTable"></table></div></div>
+    </div>
+
+    <!-- CONF: Log Entry -->
+    <div class="view" id="view-c-log">
+      <div class="card">
+        <div class="card-title">New Entry</div>
+        <div class="fgrid">
+          <div><label class="flabel">Date</label><input class="finput" type="date" id="cFDate"></div>
+          <div><label class="flabel">Agent</label><select class="finput" id="cFAgent"></select></div>
+          <div><label class="flabel">Appts Assigned</label><input class="finput" type="number" id="cFAssigned" min="0" placeholder="0"></div>
+          <div><label class="flabel">Appts Pitched</label><input class="finput"  type="number" id="cFPitched"  min="0" placeholder="0"></div>
+          <div><label class="flabel">Appts Showed</label><input class="finput"   type="number" id="cFShowed"   min="0" placeholder="0"></div>
+          <div><label class="flabel">Sales Closed</label><input class="finput"   type="number" id="cFSold"     min="0" placeholder="0"></div>
+        </div>
+        <div class="factions">
+          <button class="btn btn-gold" onclick="saveEntry('conf')">Save Entry</button>
+          <button class="btn" onclick="exportCSV('conf')">Export CSV</button>
+          <span id="cFMsg"></span>
+        </div>
+      </div>
+      <div class="card"><div class="card-title">Recent Entries</div><div class="tbl-wrap"><table id="cLogTable"></table></div></div>
+    </div>
+
+    <!-- CONF: Manage Team -->
+    <div class="view" id="view-c-team">
+      <div class="card">
+        <div class="card-title">Add New Agent</div>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:1;min-width:210px"><label class="flabel">Full Name</label><input class="finput" id="cNewRep" placeholder="e.g. Jordan Smith" onkeydown="if(event.key==='Enter')addRep('conf')"></div>
+          <button class="btn btn-gold" onclick="addRep('conf')">Add Agent</button>
+          <span id="cRepMsg" style="font-size:11px"></span>
+        </div>
+      </div>
+      <div class="card"><div class="card-title" id="cRosterTitle">Roster</div><div class="roster-grid" id="cRosterGrid"></div></div>
+    </div>
+
+    <!-- CONF: Settings -->
+    <div class="view" id="view-c-settings">
+      <div class="card">
+        <div class="card-title">Performance Thresholds</div>
+        <p style="font-size:11px;color:var(--text3);margin-bottom:14px"><span style="color:var(--green)">Green</span> = at or above Hi.&nbsp;<span style="color:var(--amber)">Amber</span> = between Lo and Hi.&nbsp;<span style="color:var(--red)">Red</span> = below Lo.</p>
+        <div class="tgrid" id="cThreshGrid"></div>
+        <div style="margin-top:14px"><button class="btn btn-gold" onclick="saveThresholds('conf')">Save Thresholds</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Metric Labels</div>
+        <div class="fgrid" id="cLabelGrid"></div>
+        <div style="margin-top:14px"><button class="btn btn-gold" onclick="saveLabels('conf')">Save Labels</button></div>
+      </div>
+      <div class="card"><div class="card-title">Connection</div><div id="connInfo" style="font-size:12px;color:var(--text2);line-height:2"></div></div>
+      <div class="card"><div class="card-title">Data</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="exportCSV('conf')">Export CSV</button>
+          <button class="btn btn-danger" onclick="confirmReset('conf')">Clear All Data</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div><!-- /portal-conf -->
+
+<!-- ═══════════════ SALES PORTAL ═══════════════════════ -->
+<div class="portal" id="portal-sales" style="--accent:var(--red);--accent-dim:#7a1a12;--accent2:var(--red)">
+
+  <div class="topbar" id="topbar-sales" style="--accent:var(--red);--accent-dim:#7a1a12">
+    <div>
+      <span class="brand-eyebrow" style="color:#7a1a12">Sales Team</span>
+      <span class="brand-name"><span style="color:var(--red)">Sales</span> <span style="color:var(--text)">Tracker</span> <span style="color:var(--red)">&amp; Scoreboard</span></span>
+    </div>
+    <div class="top-right">
+      <div class="sync-lbl"><span class="sdot amber" id="sSdot"></span><span id="sStxt">Synced</span></div>
+      <div class="kpi"><span class="kpi-num" style="color:var(--red)" id="sTopKpi">—</span><span class="kpi-lbl">sales this month</span></div>
+      <button class="btn" style="font-size:10px;padding:5px 12px" onclick="confirmReset('sales')">Reset</button>
+    </div>
+  </div>
+
+  <nav id="nav-sales" style="--accent:var(--red);--accent-dim:#7a1a12;display:flex;align-items:stretch;justify-content:space-between">
+    <div style="display:flex;flex-wrap:wrap">
+      <button class="nav-btn active" data-view="s-overview"  onclick="sv('s-overview',this,'sales')" style="--accent:var(--red)">Overview</button>
+      <button class="nav-btn"        data-view="s-by-period" onclick="sv('s-by-period',this,'sales')" style="--accent:var(--red)">By Period</button>
+      <button class="nav-btn"        data-view="s-history"   onclick="sv('s-history',this,'sales')" style="--accent:var(--red)">History</button>
+      <button class="nav-btn"        data-view="s-agent"     onclick="sv('s-agent',this,'sales')" style="--accent:var(--red)">Rep Detail</button>
+      <button class="nav-btn"        data-view="s-log"       onclick="sv('s-log',this,'sales')" style="--accent:var(--red)">Log Entry</button>
+      <button class="nav-btn"        data-view="s-team"      onclick="sv('s-team',this,'sales')" style="--accent:var(--red)">Manage Team</button>
+      <button class="nav-btn"        data-view="s-docs"      onclick="sv('s-docs',this,'sales')" style="--accent:var(--red)">🏆 The Arena</button>
+      <button class="nav-btn"        data-view="s-settings"  onclick="sv('s-settings',this,'sales')" style="--accent:var(--red)">Settings</button>
+    </div>
+    <div class="nav-slogan">
+      <span class="nav-slogan-line">"Two people meet,</span>
+      <span class="nav-slogan-line">one gets sold.</span>
+      <span class="nav-slogan-line">Which are you?"</span>
+    </div>
+  </nav>
+
+  <div class="main">
+
+    <!-- SALES: Overview -->
+    <div class="view active" id="view-s-overview">
+      <div class="cal-nav">
+        <div class="cal-mode-tabs">
+          <button class="cal-mode-btn" id="sCalDay"   onclick="calSetMode('sales','day')">Day</button>
+          <button class="cal-mode-btn" id="sCalWeek"  onclick="calSetMode('sales','week')">Week</button>
+          <button class="cal-mode-btn active" id="sCalMonth" onclick="calSetMode('sales','month')">Month</button>
+        </div>
+        <button class="cal-arrow" onclick="calNav('sales',-1)">&#8592;</button>
+        <span class="cal-lbl" id="sCalLbl"></span>
+        <button class="cal-arrow" onclick="calNav('sales',+1)">&#8594;</button>
+        <button class="cal-today-btn" onclick="calGoToday('sales')">Today</button>
+      </div>
+      <div class="mgrid" id="sOvMetrics"></div>
+      <div class="card"><div class="card-title" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">Pitch % · Sold <span style="font-size:9px;font-weight:400;letter-spacing:0;text-transform:none;display:flex;gap:8px"><span style="color:var(--red)">■ Pitch %</span><span style="color:var(--green)">■ Sold</span></span></div><div class="chart" id="sOvChart"></div></div>
+      <div class="card"><div class="card-title" id="sOvTableTitle">Rep Rankings</div><div class="tbl-wrap"><table id="sOvTable"></table></div></div>
+    </div>
+
+    <!-- SALES: By Period -->
+    <div class="view" id="view-s-by-period"><div id="sBpContent"></div></div>
+
+    <!-- SALES: History -->
+    <div class="view" id="view-s-history">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+        <label class="flabel" style="margin:0">Month:</label>
+        <select class="finput" style="width:auto;min-width:160px" id="sHistSel" onchange="_histMonthSales=this.value;renderHistory('sales')"></select>
+        <span style="font-size:10px;color:var(--text3)" id="sHistCount"></span>
+      </div>
+      <div class="mgrid" id="sHistMetrics"></div>
+      <div class="card"><div class="card-title">Rankings — <span id="sHistLbl"></span></div><div class="tbl-wrap"><table id="sHistTable"></table></div></div>
+      <div class="card"><div class="card-title">Daily Breakdown — <span id="sHistLbl2"></span></div><div class="tbl-wrap"><table id="sHistDayTable"></table></div></div>
+    </div>
+
+    <!-- SALES: Rep Detail -->
+    <div class="view" id="view-s-agent">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
+        <label class="flabel" style="margin:0">Rep:</label>
+        <select class="finput" style="width:auto;min-width:210px" id="sRepSel" onchange="_dagentSales=this.value;renderRepDetail('sales')"></select>
+      </div>
+      <div class="card"><div class="card-title">Performance by Period</div><div class="pcards" id="sRepPCards"></div></div>
+      <div class="card"><div class="card-title">All-Time History — by Month</div><div class="tbl-wrap"><table id="sRepHistTable"></table></div></div>
+    </div>
+
+    <!-- SALES: Log Entry -->
+    <div class="view" id="view-s-log">
+      <div class="card">
+        <div class="card-title">New Entry</div>
+        <div class="fgrid">
+          <div><label class="flabel">Date</label><input class="finput" type="date" id="sFDate"></div>
+          <div><label class="flabel">Rep</label><select class="finput" id="sFRep"></select></div>
+          <div><label class="flabel">Leads Ran</label><input class="finput" type="number" id="sFLeadsRan" min="0" placeholder="0"></div>
+          <div><label class="flabel">Leads Pitched</label><input class="finput" type="number" id="sFLeadsPitched" min="0" placeholder="0"></div>
+          <div><label class="flabel">Sales Closed</label><input class="finput" type="number" id="sFSold" min="0" placeholder="0"></div>
+          <div><label class="flabel">Gross Amount ($)</label><input class="finput" type="number" id="sFGross" min="0" placeholder="0.00" step="0.01"></div>
+          <div><label class="flabel">Net Amount ($)</label><input class="finput" type="number" id="sFNet" min="0" placeholder="0.00" step="0.01"></div>
+        </div>
+        <div class="factions">
+          <button class="btn btn-red" onclick="saveEntry('sales')">Save Entry</button>
+          <button class="btn" onclick="exportCSV('sales')">Export CSV</button>
+          <span id="sFMsg"></span>
+        </div>
+      </div>
+      <div class="card"><div class="card-title">Recent Entries</div><div class="tbl-wrap"><table id="sLogTable"></table></div></div>
+    </div>
+
+    <!-- SALES: Manage Team -->
+    <div class="view" id="view-s-team">
+      <div class="card">
+        <div class="card-title">Add New Rep</div>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+          <div style="flex:1;min-width:210px"><label class="flabel">Full Name</label><input class="finput" id="sNewRep" placeholder="e.g. Jordan Smith" onkeydown="if(event.key==='Enter')addRep('sales')"></div>
+          <button class="btn btn-red" onclick="addRep('sales')">Add Rep</button>
+          <span id="sRepMsg" style="font-size:11px"></span>
+        </div>
+      </div>
+      <div class="card"><div class="card-title" id="sRosterTitle">Roster</div><div class="roster-grid" id="sRosterGrid"></div></div>
+    </div>
+
+    <!-- SALES: Settings -->
+    <div class="view" id="view-s-settings">
+      <div class="card">
+        <div class="card-title">Performance Thresholds</div>
+        <p style="font-size:11px;color:var(--text3);margin-bottom:14px"><span style="color:var(--green)">Green</span> = at or above Hi.&nbsp;<span style="color:var(--amber)">Amber</span> = between Lo and Hi.&nbsp;<span style="color:var(--red)">Red</span> = below Lo.</p>
+        <div class="tgrid" id="sThreshGrid"></div>
+        <div style="margin-top:14px"><button class="btn btn-red" onclick="saveThresholds('sales')">Save Thresholds</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Metric Labels</div>
+        <div class="fgrid" id="sLabelGrid"></div>
+        <div style="margin-top:14px"><button class="btn btn-red" onclick="saveLabels('sales')">Save Labels</button></div>
+      </div>
+      <div class="card"><div class="card-title">Data</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="exportCSV('sales')">Export CSV</button>
+          <button class="btn btn-danger" onclick="confirmReset('sales')">Clear All Data</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SALES: The Arena -->
+    <div class="view" id="view-s-docs">
+
+      <!-- Header banner -->
+      <div style="
+        background:linear-gradient(135deg,#0a0a0a 0%,#1a0000 50%,#0a0a0a 100%);
+        border:1px solid #7a1a12;border-radius:var(--rl);
+        padding:28px 28px 24px;margin-bottom:14px;position:relative;overflow:hidden;
+      ">
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 60% 50%,rgba(231,76,60,.07) 0%,transparent 70%);pointer-events:none"></div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <span style="font-size:22px">🏆</span>
+          <span style="font-size:9px;letter-spacing:4px;color:#7a1a12;text-transform:uppercase;font-weight:700">RT Signature Homes</span>
+        </div>
+        <h1 style="font-family:var(--font-display);font-size:2.6rem;font-weight:700;color:var(--red);letter-spacing:1px;line-height:1;margin-bottom:8px">The Arena</h1>
+        <p style="font-size:12px;color:var(--text3);letter-spacing:.5px">Live competition standings · Current period · Net In-Seat (NIS)</p>
+      </div>
+
+      <!-- Prize card -->
+      <div style="
+        background:var(--surface);border:1px solid #7a1a12;
+        border-radius:var(--rl);padding:20px 24px;margin-bottom:14px;
+        display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+        position:relative;overflow:hidden;
+      ">
+        <div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(231,76,60,.06) 0%,transparent 60%);pointer-events:none"></div>
+        <!-- Watch image -->
+        <div style="position:relative;flex-shrink:0">
+          <div style="
+            width:130px;height:130px;border-radius:var(--rl);overflow:hidden;
+            border:2px solid #7a1a12;
+            box-shadow:0 0 28px rgba(231,76,60,.25),0 4px 20px rgba(0,0,0,.6);
+          ">
+            <img id="arenaWatchImg" src="" alt="Prize Watch"
+              style="width:100%;height:100%;object-fit:cover;display:block">
+          </div>
+          <div style="
+            position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);
+            background:var(--red);color:#fff;font-size:9px;font-weight:700;
+            letter-spacing:1.5px;padding:3px 10px;border-radius:20px;white-space:nowrap;
+          ">PRIZE</div>
+        </div>
+        <!-- Prize info -->
+        <div style="position:relative;flex:1;min-width:200px">
+          <div style="font-size:9px;letter-spacing:3px;color:#7a1a12;text-transform:uppercase;font-weight:700;margin-bottom:8px">Competition Prize</div>
+          <div style="font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--red);line-height:1.1;margin-bottom:6px">10k Gold Rolex Watch</div>
+          <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Gold · Datejust · Presidential Bracelet</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span style="background:rgba(231,76,60,.15);color:var(--red);border:1px solid rgba(231,76,60,.3);font-size:10px;font-weight:700;padding:4px 12px;border-radius:20px;letter-spacing:.5px">$10,000 VALUE</span>
+            <span style="background:var(--s3);color:var(--text3);border:1px solid var(--border);font-size:10px;padding:4px 12px;border-radius:20px;">Winner Takes All</span>
+          </div>
+        </div>
+        <!-- Upload new prize image -->
+        <div style="position:relative;flex-shrink:0;text-align:center">
+          <div style="font-size:9px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;margin-bottom:8px">Prize Image</div>
+          <div id="arenaDropZone" style="
+            border:2px dashed #7a1a12;border-radius:var(--r);
+            padding:12px 16px;cursor:pointer;width:130px;
+            background:var(--s2);transition:border-color .2s,background .2s;
+            display:flex;flex-direction:column;align-items:center;gap:6px;
+          "
+            onclick="document.getElementById('arenaPrizeInput').click()"
+            ondragover="arenaDragOver(event)" ondragleave="arenaDragLeave(event)" ondrop="arenaDrop(event)"
+          >
+            <span style="font-size:18px">📷</span>
+            <span style="font-size:10px;color:var(--text3)">Change Photo</span>
+          </div>
+          <input type="file" id="arenaPrizeInput" accept="image/*" style="display:none" onchange="arenaImageSelected(this)">
+        </div>
+      </div>
+
+      <!-- Leaderboard -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+          <div class="card-title" style="margin-bottom:0">Live Standings — Net In-Seat (NIS)</div>
+          <span style="font-size:10px;color:var(--text3)" id="arenaUpdated"></span>
+        </div>
+        <div id="arenaBoard"></div>
+      </div>
+
+    </div>
+
+  </div>
+</div><!-- /portal-sales -->
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+
+<script>
+// ── Firebase Config ───────────────────────────────────
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyDR_x7TIgO066HDWyFZrjk8OhEpqjgO9LM",
+  authDomain:        "rtsh-cc-scoreboard.firebaseapp.com",
+  projectId:         "rtsh-cc-scoreboard",
+  storageBucket:     "rtsh-cc-scoreboard.firebasestorage.app",
+  messagingSenderId: "121420103676",
+  appId:             "1:121420103676:web:44f1d9e5852f1dc6e5fc79",
+  measurementId:     "G-L7ZSGTJ1HY"
+};
+
+// ── Firestore collections ─────────────────────────────
+const COLL = { conf: 'rt_tracker', sales: 'rt_sales' };
+
+// ── Period config ─────────────────────────────────────
+const PERIODS  = ['Daily','Weekly','Bi-Weekly','Monthly'];
+const PDAYS    = {Daily:0,Weekly:6,'Bi-Weekly':13,Monthly:29};
+
+// ── Default reps ──────────────────────────────────────
+const DEF_CONF_REPS = [
+  'Marcus Johnson','Aaliyah Torres','DeShawn Williams','Priya Patel',
+  'Jaylen Carter','Brianna Hughes','Carlos Reyes','Stephanie Mills',
+];
+const DEF_SALES_REPS = [
+  'Alex Rivera','Jordan Blake','Taylor Morgan','Casey Quinn',
+];
+
+// ── Default labels ────────────────────────────────────
+const DEF_CONF_LABELS  = {
+  assigned:'Appts Assigned',pitched:'Appts Pitched',showed:'Appts Showed',
+  sold:'Sales Closed',pitchPct:'Pitch %',showPct:'Show %',closePct:'Close %',
+};
+const DEF_SALES_LABELS = {
+  leadsRan:'Leads Ran',leadsPitched:'Leads Pitched',sold:'Sales Closed',
+  gross:'Gross $',net:'Net $',pitchPct:'Pitch %',closePct:'Close %',
+};
+
+// ── Default thresholds ────────────────────────────────
+const DEF_CONF_THRESH  = {pitch:{lo:60,hi:80},show:{lo:50,hi:70},close:{lo:20,hi:35}};
+const DEF_SALES_THRESH = {pitch:{lo:50,hi:75},close:{lo:20,hi:40}};
+
+// ═══════════════════════════════════════════════════════
+//  STATE — one object per portal
+// ═══════════════════════════════════════════════════════
+const STATE = {
+  conf: {
+    entries:[],reps:[...DEF_CONF_REPS],nextId:1,
+    thresholds:{...DEF_CONF_THRESH},
+    labels:{...DEF_CONF_LABELS},
+  },
+  sales: {
+    entries:[],reps:[...DEF_SALES_REPS],nextId:1,
+    thresholds:{...DEF_SALES_THRESH},
+    labels:{...DEF_SALES_LABELS},
+  },
+};
+
+// ── Calendar state per portal ─────────────────────────
+const CAL = {
+  conf:  {mode:'month', date:''},
+  sales: {mode:'month', date:''},
+};
+
+// ── Navigation state per portal ───────────────────────
+const NAV = { conf:'c-overview', sales:'s-overview' };
+
+// ── Active portal ─────────────────────────────────────
+let _portal = 'conf';
+
+// ── Agent detail state ────────────────────────────────
+let _dagentConf='', _dagentSales='';
+let _editingPortal='', _editingRep='';
+let _histMonthConf='', _histMonthSales='';
+
+// ── Firebase ready flags ──────────────────────────────
+let db=null;
+let _ready = {conf:{settings:false,rows:false}, sales:{settings:false,rows:false}};
+
+// ═══════════════════════════════════════════════════════
+//  DATE HELPERS  (local-time safe)
+// ═══════════════════════════════════════════════════════
+function fmtDate(d){
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),
+        day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function fmtParts(y,m,d){
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function localToday(){ const n=new Date(); return fmtParts(n.getFullYear(),n.getMonth()+1,n.getDate()); }
+function todayStr(){ return localToday(); }
+
+// ─ Rolling window ─────────────────────────────────────
+function winStart(period){
+  const d=new Date(); d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-(PDAYS[period]??0)); return d;
+}
+function inWindow(ds,period){
+  const d=new Date(ds+'T00:00:00');
+  const s=winStart(period); const e=new Date(); e.setHours(0,0,0,0);
+  return d>=s && d<=e;
+}
+function filterPeriod(portal,period,rep=null){
+  return STATE[portal].entries.filter(r=>inWindow(r.date,period)&&(!rep||r.rep===rep));
+}
+
+// ─ Calendar window ────────────────────────────────────
+function calBounds(portal){
+  const {mode,date} = CAL[portal];
+  const [y,m,d]=date.split('-').map(Number);
+  let start,end;
+  if(mode==='day'){
+    start=end=fmtParts(y,m,d);
+  } else if(mode==='week'){
+    const a=new Date(y,m-1,d), dow=a.getDay();
+    const mon=new Date(a); mon.setDate(d-((dow+6)%7));
+    const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+    start=fmtDate(mon); end=fmtDate(sun);
+  } else {
+    start=fmtParts(y,m,1);
+    end=fmtParts(y,m,new Date(y,m,0).getDate());
+  }
+  return {start,end};
+}
+function calFilter(portal,rep=null){
+  const {start,end}=calBounds(portal);
+  return STATE[portal].entries.filter(r=>
+    r.date>=start && r.date<=end && (!rep||r.rep===rep)
+  );
+}
+function calNav(portal,dir){
+  const c=CAL[portal]; const [y,m,d]=c.date.split('-').map(Number);
+  let nd;
+  if(c.mode==='day')       nd=new Date(y,m-1,d+dir);
+  else if(c.mode==='week') nd=new Date(y,m-1,d+dir*7);
+  else {
+    nd=new Date(y,m-1+dir,1);
+    nd.setDate(Math.min(d,new Date(nd.getFullYear(),nd.getMonth()+1,0).getDate()));
+  }
+  c.date=fmtDate(nd);
+  renderOverview(portal);
+}
+function calGoToday(portal){ CAL[portal].date=localToday(); renderOverview(portal); }
+function calSetMode(portal,mode){ CAL[portal].mode=mode; CAL[portal].date=localToday(); renderOverview(portal); }
+function calLabel(portal){
+  const {mode,date}=CAL[portal];
+  const [y,m,d]=date.split('-').map(Number);
+  const {start,end}=calBounds(portal);
+  if(mode==='day')
+    return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  if(mode==='week'){
+    const s=new Date(start+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    const e=new Date(end+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    return `${s} – ${e}`;
+  }
+  return new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+
+function monthsWithData(portal){
+  const seen=new Set(STATE[portal].entries.map(r=>r.date.slice(0,7)));
+  const now=new Date();
+  seen.add(`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`);
+  return [...seen].sort().reverse();
+}
+function monthLabel(ym){
+  const [y,m]=ym.split('-');
+  return new Date(+y,+m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+}
+
+// ═══════════════════════════════════════════════════════
+//  AGG — two flavours
+// ═══════════════════════════════════════════════════════
+function aggConf(rows){
+  const assigned=rows.reduce((s,r)=>s+r.assigned,0);
+  const pitched =rows.reduce((s,r)=>s+r.pitched, 0);
+  const showed  =rows.reduce((s,r)=>s+r.showed,  0);
+  const sold    =rows.reduce((s,r)=>s+r.sold,    0);
+  return{assigned,pitched,showed,sold,
+    pitchPct:assigned>0?pitched/assigned*100:0,
+    showPct :pitched>0 ?showed/pitched*100  :0,
+    closePct:showed>0  ?sold/showed*100      :0};
+}
+function aggSales(rows){
+  const leadsRan    =rows.reduce((s,r)=>s+(r.leadsRan||0),    0);
+  const leadsPitched=rows.reduce((s,r)=>s+(r.leadsPitched||0),0);
+  const sold        =rows.reduce((s,r)=>s+(r.sold||0),        0);
+  const gross       =rows.reduce((s,r)=>s+(r.gross||0),       0);
+  const net         =rows.reduce((s,r)=>s+(r.net||0),         0);
+  return{leadsRan,leadsPitched,sold,gross,net,
+    pitchPct:leadsRan>0?leadsPitched/leadsRan*100:0,
+    closePct:leadsPitched>0?sold/leadsPitched*100 :0};
+}
+function agg(portal,rows){ return portal==='conf'?aggConf(rows):aggSales(rows); }
+
+// ─ Rankings ───────────────────────────────────────────
+function sortReps(portal,statsArr){
+  return statsArr.sort((a,b)=>{
+    if(b.stats.sold!==a.stats.sold) return b.stats.sold-a.stats.sold;
+    const bv=portal==='conf'?b.stats.assigned:b.stats.leadsRan;
+    const av=portal==='conf'?a.stats.assigned:a.stats.leadsRan;
+    if(bv!==av) return bv-av;
+    if(b.stats.closePct!==a.stats.closePct) return b.stats.closePct-a.stats.closePct;
+    return a.rep.localeCompare(b.rep);
+  });
+}
+function calRankings(portal){
+  const rows=calFilter(portal);
+  return sortReps(portal, STATE[portal].reps.map(rep=>({rep,stats:agg(portal,rows.filter(r=>r.rep===rep))})));
+}
+function periodRankings(portal,period){
+  const rows=filterPeriod(portal,period);
+  return sortReps(portal, STATE[portal].reps.map(rep=>({rep,stats:agg(portal,rows.filter(r=>r.rep===rep))})));
+}
+
+// ═══════════════════════════════════════════════════════
+//  FORMAT HELPERS
+// ═══════════════════════════════════════════════════════
+const fn=n=>Math.round(n).toLocaleString();
+const fp=n=>Math.round(n)+'%';
+const fd=n=>'$'+(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ini=n=>n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+
+function avHtml(name,rank){
+  const bg=rank===1?'var(--accent)':rank===2?'#B8B8B8':rank===3?'#A0714A':'var(--s4)';
+  const c=rank<=3?'var(--ink)':'var(--text3)';
+  return `<span class="av" style="background:${bg};color:${c};border-color:${rank<=3?bg:'var(--border2)'}">${ini(name)}</span>`;
+}
+
+function bdg(val,type,portal){
+  const t=STATE[portal].thresholds[type]||{lo:30,hi:60};
+  const cls=val>=t.hi?'good':val>=t.lo?'warn':'bad';
+  return `<span class="badge ${cls}">${fp(val)}</span>`;
+}
+
+function spark(pct,color='var(--accent)'){
+  return `<div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100,Math.round(pct))}%;background:${color}"></div></div>`;
+}
+function cmap(val,type,portal){
+  const t=STATE[portal].thresholds[type]||{lo:30,hi:60};
+  return val>=t.hi?'var(--green)':val>=t.lo?'var(--amber)':'var(--red)';
+}
+
+// ── Conf table head ───────────────────────────────────
+function cThead(L){
+  return `<thead><tr><th style="width:38px"></th><th>Agent</th>
+    <th class="c">${L.assigned}</th><th class="c">${L.pitched}</th>
+    <th class="c">${L.showed}</th><th class="c">${L.sold}</th>
+    <th class="c">${L.pitchPct}</th><th class="c">${L.showPct}</th><th class="c">${L.closePct}</th>
+  </tr></thead>`;
+}
+function cRepRow(rep,stats,rank,maxS){
+  const pct=maxS>0?stats.sold/maxS*100:0;
+  return `<tr style="cursor:pointer" onclick="gotoRep('conf','${rep.replace(/'/g,"\\'")}')">
+    <td>${avHtml(rep,rank)}</td>
+    <td><span style="font-weight:600;color:var(--text)">${rep}</span>${rank===1?'<span class="top-pip">Top</span>':''}</td>
+    <td class="c">${fn(stats.assigned)}</td><td class="c">${fn(stats.pitched)}</td>
+    <td class="c">${fn(stats.showed)}</td>
+    <td class="c"><span class="sold">${fn(stats.sold)}</span>${spark(pct)}</td>
+    <td class="c">${bdg(stats.pitchPct,'pitch','conf')}</td>
+    <td class="c">${bdg(stats.showPct,'show','conf')}</td>
+    <td class="c">${bdg(stats.closePct,'close','conf')}</td>
+  </tr>`;
+}
+
+// ── Sales table head ──────────────────────────────────
+function sThead(L){
+  return `<thead><tr><th style="width:38px"></th><th>Rep</th>
+    <th class="c">${L.leadsRan}</th><th class="c">${L.leadsPitched}</th>
+    <th class="c">${L.sold}</th><th class="c">${L.gross}</th><th class="c">${L.net}</th>
+    <th class="c">${L.pitchPct}</th><th class="c">${L.closePct}</th>
+  </tr></thead>`;
+}
+function sRepRow(rep,stats,rank,maxS){
+  const pct=maxS>0?stats.sold/maxS*100:0;
+  return `<tr style="cursor:pointer" onclick="gotoRep('sales','${rep.replace(/'/g,"\\'")}')">
+    <td>${avHtml(rep,rank)}</td>
+    <td><span style="font-weight:600;color:var(--text)">${rep}</span>${rank===1?'<span class="top-pip" style="background:var(--red);color:var(--ink)">Top</span>':''}</td>
+    <td class="c">${fn(stats.leadsRan)}</td><td class="c">${fn(stats.leadsPitched)}</td>
+    <td class="c"><span style="font-weight:700;color:var(--red)">${fn(stats.sold)}</span>${spark(pct,'var(--red)')}</td>
+    <td class="c" style="color:var(--green)">${fd(stats.gross)}</td>
+    <td class="c" style="color:var(--amber)">${fd(stats.net)}</td>
+    <td class="c">${bdg(stats.pitchPct,'pitch','sales')}</td>
+    <td class="c">${bdg(stats.closePct,'close','sales')}</td>
+  </tr>`;
+}
+
+// ═══════════════════════════════════════════════════════
+//  FIREBASE INIT
+// ═══════════════════════════════════════════════════════
+function initApp(){
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    firebase.analytics();
+    db=firebase.firestore();
+    window._storage=firebase.storage();
+    db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    setSync('amber','Signing in…');
+    setLoadMsg('Authenticating…');
+    firebase.auth().signInAnonymously().then(bootListeners).catch(err=>
+      showLoadErr(`Auth failed:\n${err.message}\n\nEnable Anonymous Auth in Firebase console.`)
+    );
+  } catch(err){ showLoadErr(`Firebase init error:\n${err.message}`); }
+}
+
+function bootListeners(){
+  setLoadMsg('Loading data…');
+  const loadTimeout=setTimeout(()=>{
+    const allReady=Object.values(_ready).every(r=>r.settings&&r.rows);
+    if(!allReady) showLoadErr('Timed out.\n\nCheck Firestore rules and Anonymous Auth.');
+  },14000);
+
+  function tryReady(){
+    const allReady=Object.values(_ready).every(r=>r.settings&&r.rows);
+    if(allReady){
+      clearTimeout(loadTimeout);
+      hideLoader();
+      setSync('green','Live — synced');
+      document.getElementById('connInfo').innerHTML=
+        `Firebase: <strong style="color:var(--gold)">${FIREBASE_CONFIG.projectId}</strong><br>
+         Status: <span style="color:var(--green)">Connected — real-time sync active</span>`;
+    }
+  }
+
+  ['conf','sales'].forEach(portal=>{
+    const coll=COLL[portal];
+
+    db.collection(coll).doc('settings').onSnapshot(snap=>{
+      if(snap.exists){
+        const s=snap.data();
+        if(s.reps)       STATE[portal].reps=s.reps;
+        if(s.thresholds) STATE[portal].thresholds=s.thresholds;
+        if(s.labels)     STATE[portal].labels=s.labels;
+      } else { writeSettings(portal); }
+      ensureDefaults(portal);
+      if(!_ready[portal].settings){ _ready[portal].settings=true; tryReady(); }
+      if(portal===_portal) renderAll(portal);
+    },err=>{ console.error(`${portal} settings:`,err); setSync('red','Firestore error'); });
+
+    db.collection(coll).doc('rows').onSnapshot(snap=>{
+      if(snap.exists){
+        const d=snap.data();
+        STATE[portal].entries=d.entries||[];
+        STATE[portal].nextId=d.nextId||STATE[portal].entries.length+1;
+      } else {
+        STATE[portal].entries=[]; STATE[portal].nextId=1;
+        writeRows(portal);
+      }
+      if(!_ready[portal].rows){ _ready[portal].rows=true; tryReady(); }
+      if(portal===_portal) renderAll(portal);
+      updateKpi(portal);
+    },err=>{ console.error(`${portal} rows:`,err); setSync('red','Firestore error'); });
+  });
+
+  window.addEventListener('online', ()=>{ setSync('green','Live — synced'); document.getElementById('offlineBanner').style.display='none'; });
+  window.addEventListener('offline',()=>{ setSync('amber','Offline'); document.getElementById('offlineBanner').style.display='block'; });
+}
+
+// ═══════════════════════════════════════════════════════
+//  FIRESTORE WRITES
+// ═══════════════════════════════════════════════════════
+function writeRows(portal){
+  if(!db) return;
+  setSync('amber','Saving…');
+  db.collection(COLL[portal]).doc('rows')
+    .set({entries:STATE[portal].entries,nextId:STATE[portal].nextId})
+    .then(()=>setSync('green','Live — synced'))
+    .catch(e=>{console.error(e);setSync('amber','Save error');});
+}
+function writeSettings(portal){
+  if(!db) return;
+  db.collection(COLL[portal]).doc('settings')
+    .set({reps:STATE[portal].reps,thresholds:STATE[portal].thresholds,labels:STATE[portal].labels})
+    .catch(e=>console.error(e));
+}
+
+// ═══════════════════════════════════════════════════════
+//  ENSURE DEFAULTS
+// ═══════════════════════════════════════════════════════
+function ensureDefaults(portal){
+  if(portal==='conf'){
+    if(!STATE.conf.labels)     STATE.conf.labels     ={...DEF_CONF_LABELS};
+    if(!STATE.conf.thresholds) STATE.conf.thresholds ={...DEF_CONF_THRESH};
+    if(!STATE.conf.reps||!STATE.conf.reps.length) STATE.conf.reps=[...DEF_CONF_REPS];
+  } else {
+    if(!STATE.sales.labels)     STATE.sales.labels    ={...DEF_SALES_LABELS};
+    if(!STATE.sales.thresholds) STATE.sales.thresholds={...DEF_SALES_THRESH};
+    if(!STATE.sales.reps||!STATE.sales.reps.length) STATE.sales.reps=[...DEF_SALES_REPS];
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  UI UTILITIES
+// ═══════════════════════════════════════════════════════
+function setSync(c,t){ document.getElementById('sdot').className=`sdot ${c}`; document.getElementById('stxt').textContent=t; }
+function setLoadMsg(m){ document.getElementById('loadMsg').textContent=m; }
+function hideLoader(){
+  const loader=document.getElementById('loadScreen');
+  loader.style.opacity='0';
+  setTimeout(()=>{
+    loader.style.display='none';
+    const ws=document.getElementById('welcomeScreen');
+    ws.style.display='flex';
+    ws.style.opacity='1';
+    // wFlickerFull: 3.4s duration + .2s delay = ends at 3.6s
+    // Transition to phase 2 as animation completes
+    setTimeout(()=>{
+      const p1=document.getElementById('wPhase1');
+      p1.style.transition='opacity .35s';
+      p1.style.opacity='0';
+      setTimeout(()=>{
+        p1.style.display='none';
+        const p2=document.getElementById('wPhase2');
+        p2.style.display='flex';
+        setTimeout(()=>p2.style.opacity='1',20);
+      },350);
+    },1550);
+  },300);
+}
+function wSelectPortal(p){
+  // Fade out welcome screen then open the password modal for that portal
+  const ws=document.getElementById('welcomeScreen');
+  ws.style.opacity='0';
+  setTimeout(()=>{
+    ws.style.display='none';
+    // Reset phase 2 for next time
+    const p2=document.getElementById('wPhase2');
+    p2.style.opacity='0';
+    p2.style.display='none';
+    const p1=document.getElementById('wPhase1');
+    p1.style.opacity='1';
+    p1.style.display='flex';
+    // Trigger the portal password flow
+    switchPortal(p);
+  },400);
+}
+function showLoadErr(m){ setLoadMsg(''); const el=document.getElementById('loadErr'); el.textContent=m; el.style.display='block'; document.getElementById('loadRetry').style.display='inline-block'; }
+
+function toast(msg,type='success'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className=`toast ${type}`;
+  el.classList.add('show'); clearTimeout(el._t);
+  el._t=setTimeout(()=>el.classList.remove('show'),2800);
+}
+function cm(id){ document.getElementById(id).style.display='none'; }
+function openConfirm(title,msg,cb){
+  document.getElementById('cTitle').textContent=title;
+  document.getElementById('cMsg').textContent=msg;
+  document.getElementById('cOk').onclick=()=>{cb();cm('confirmModal');};
+  document.getElementById('confirmModal').style.display='flex';
+}
+
+function updateKpi(portal){
+  const now=new Date();
+  const ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const total=STATE[portal].entries.filter(r=>r.date.slice(0,7)===ym).reduce((s,r)=>s+(r.sold||0),0);
+  document.getElementById(portal==='conf'?'cTopKpi':'sTopKpi').textContent=fn(total);
+}
+
+// ═══════════════════════════════════════════════════════
+//  PORTAL SWITCHING
+// ═══════════════════════════════════════════════════════
+// ── Sales portal password ─────────────────────────────
+const CONF_PW  = '0220';
+const SALES_PW = '1441';
+let _confUnlocked  = false;
+let _salesUnlocked = false;
+
+function switchPortal(p){
+  if(p==='conf' && !_confUnlocked){
+    document.getElementById('confPwInput').value='';
+    document.getElementById('confPwErr').textContent='';
+    document.getElementById('confAuthModal').style.display='flex';
+    setTimeout(()=>document.getElementById('confPwInput').focus(), 80);
+    return;
+  }
+  if(p==='sales' && !_salesUnlocked){
+    // Show password prompt
+    document.getElementById('salesPwInput').value='';
+    document.getElementById('salesPwErr').textContent='';
+    document.getElementById('salesAuthModal').style.display='flex';
+    setTimeout(()=>document.getElementById('salesPwInput').focus(), 80);
+    return;
+  }
+  _portal=p;
+  document.getElementById('portal-conf').classList.toggle('active',  p==='conf');
+  document.getElementById('portal-sales').classList.toggle('active', p==='sales');
+  document.getElementById('pbConf').className  ='portal-btn'+(p==='conf'?' active-conf':'');
+  document.getElementById('pbSales').className ='portal-btn'+(p==='sales'?' active-sales':'');
+  renderAll(p);
+}
+
+function checkConfPassword(){
+  const input = document.getElementById('confPwInput').value;
+  if(input === CONF_PW){
+    _confUnlocked = true;
+    cm('confAuthModal');
+    // Directly activate portal without needing another click
+    _portal='conf';
+    document.getElementById('portal-conf').classList.add('active');
+    document.getElementById('portal-sales').classList.remove('active');
+    document.getElementById('pbConf').className='portal-btn active-conf';
+    document.getElementById('pbSales').className='portal-btn';
+    renderAll('conf');
+  } else {
+    const err = document.getElementById('confPwErr');
+    err.textContent = 'Incorrect password.';
+    document.getElementById('confPwInput').value='';
+    document.getElementById('confPwInput').focus();
+    const inp = document.getElementById('confPwInput');
+    inp.style.transition='transform .08s';
+    inp.style.transform='translateX(6px)';
+    setTimeout(()=>inp.style.transform='translateX(-6px)',80);
+    setTimeout(()=>inp.style.transform='translateX(4px)',160);
+    setTimeout(()=>inp.style.transform='translateX(0)',240);
+  }
+}
+
+function checkSalesPassword(){
+  const input = document.getElementById('salesPwInput').value;
+  if(input === SALES_PW){
+    _salesUnlocked = true;
+    cm('salesAuthModal');
+    // Directly activate portal without needing another click
+    _portal='sales';
+    document.getElementById('portal-conf').classList.remove('active');
+    document.getElementById('portal-sales').classList.add('active');
+    document.getElementById('pbConf').className='portal-btn';
+    document.getElementById('pbSales').className='portal-btn active-sales';
+    renderAll('sales');
+  } else {
+    const err = document.getElementById('salesPwErr');
+    err.textContent = 'Incorrect password.';
+    document.getElementById('salesPwInput').value='';
+    document.getElementById('salesPwInput').focus();
+    const inp = document.getElementById('salesPwInput');
+    inp.style.transition='transform .08s';
+    inp.style.transform='translateX(6px)';
+    setTimeout(()=>inp.style.transform='translateX(-6px)',80);
+    setTimeout(()=>inp.style.transform='translateX(4px)',160);
+    setTimeout(()=>inp.style.transform='translateX(0)',240);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION (per portal)
+// ═══════════════════════════════════════════════════════
+const MGR_PW = '9669';
+let _mgrUnlocked = false;
+let _mgrPendingView = null;
+let _mgrPendingBtn  = null;
+let _mgrPendingPortal = null;
+const MGR_VIEWS = ['s-settings','s-team','c-settings','c-team'];
+
+function sv(viewId,btn,portal){
+  if(MGR_VIEWS.includes(viewId) && !_mgrUnlocked){
+    _mgrPendingView   = viewId;
+    _mgrPendingBtn    = btn;
+    _mgrPendingPortal = portal;
+    document.getElementById('mgrPwInput').value='';
+    document.getElementById('mgrPwErr').textContent='';
+    document.getElementById('mgrModal').style.display='flex';
+    setTimeout(()=>document.getElementById('mgrPwInput').focus(),80);
+    return;
+  }
+  _svDo(viewId,btn,portal);
+}
+
+function _svDo(viewId,btn,portal){
+  const nav=document.getElementById(`nav-${portal}`);
+  nav.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const main=document.getElementById(`portal-${portal}`).querySelector('.main');
+  main.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(`view-${viewId}`).classList.add('active');
+  NAV[portal]=viewId;
+  renderView(portal,viewId);
+}
+
+function checkMgrPassword(){
+  const input=document.getElementById('mgrPwInput').value;
+  if(input===MGR_PW){
+    _mgrUnlocked=true;
+    cm('mgrModal');
+    if(_mgrPendingView) _svDo(_mgrPendingView,_mgrPendingBtn,_mgrPendingPortal);
+    _mgrPendingView=null; _mgrPendingBtn=null; _mgrPendingPortal=null;
+  } else {
+    document.getElementById('mgrPwErr').textContent='Incorrect password.';
+    document.getElementById('mgrPwInput').value='';
+    document.getElementById('mgrPwInput').focus();
+    const inp=document.getElementById('mgrPwInput');
+    inp.style.transition='transform .08s';
+    inp.style.transform='translateX(6px)';
+    setTimeout(()=>inp.style.transform='translateX(-6px)',80);
+    setTimeout(()=>inp.style.transform='translateX(4px)',160);
+    setTimeout(()=>inp.style.transform='translateX(0)',240);
+  }
+}
+
+function renderView(portal,viewId){
+  const p=portal, v=viewId;
+  if(v===`${p[0]}-overview`)  renderOverview(p);
+  if(v===`${p[0]}-by-period`) renderByPeriod(p);
+  if(v===`${p[0]}-history`)   renderHistory(p);
+  if(v===`${p[0]}-agent`)     renderRepDetail(p);
+  if(v===`${p[0]}-log`)       renderLog(p);
+  if(v===`${p[0]}-team`)      renderTeam(p);
+  if(v===`${p[0]}-settings`)  renderSettings(p);
+  if(v==='s-docs')             renderArena();
+}
+
+function renderAll(portal){
+  renderView(portal, NAV[portal]);
+  updateKpi(portal);
+}
+
+// ═══════════════════════════════════════════════════════
+//  OVERVIEW
+// ═══════════════════════════════════════════════════════
+function renderOverview(portal){
+  const px=portal[0]; // 'c' or 's'
+  const L=STATE[portal].labels;
+  const rnks=calRankings(portal);
+  const team=agg(portal, calFilter(portal));
+  const lbl=calLabel(portal);
+  const maxA=Math.max(...rnks.map(r=>portal==='conf'?r.stats.assigned:r.stats.leadsRan),1);
+  const maxS=Math.max(...rnks.map(r=>r.stats.sold),1);
+
+  // Cal nav labels
+  document.getElementById(`${px}CalLbl`).textContent=lbl;
+  document.getElementById(`${px}OvTableTitle`).textContent=`Rep Rankings — ${lbl}`;
+  ['Day','Week','Month'].forEach(m=>{
+    const el=document.getElementById(`${px}Cal${m}`);
+    if(el) el.classList.toggle('active',CAL[portal].mode===m.toLowerCase());
+  });
+
+  // Metrics
+  let metrics;
+  if(portal==='conf'){
+    metrics=[
+      {l:L.assigned,v:fn(team.assigned), sub:'Team total',        c:'var(--text)', pct:undefined},
+      {l:L.pitched, v:fn(team.pitched),  sub:'Reached & pitched', c:'var(--text)', pct:undefined},
+      {l:L.showed,  v:fn(team.showed),   sub:'Confirmed shows',   c:'var(--text)', pct:undefined},
+      {l:L.sold,    v:fn(team.sold),     sub:'Contracts signed',  c:'var(--gold)', pct:undefined},
+      {l:L.pitchPct,v:fp(team.pitchPct), sub:'Pitched/assigned',  c:cmap(team.pitchPct,'pitch',portal),pct:team.pitchPct},
+      {l:L.showPct, v:fp(team.showPct),  sub:'Showed/pitched',    c:cmap(team.showPct,'show',portal),  pct:team.showPct},
+      {l:L.closePct,v:fp(team.closePct), sub:'Sold/showed',       c:cmap(team.closePct,'close',portal), pct:team.closePct},
+    ];
+  } else {
+    metrics=[
+      {l:L.leadsRan,    v:fn(team.leadsRan),     sub:'Total leads ran',   c:'var(--text)',  pct:undefined},
+      {l:L.leadsPitched,v:fn(team.leadsPitched),  sub:'Total pitched',     c:'var(--text)',  pct:undefined},
+      {l:L.sold,        v:fn(team.sold),           sub:'Contracts signed', c:'var(--red)',  pct:undefined},
+      {l:L.gross,       v:fd(team.gross),           sub:'Total gross',      c:'var(--green)', pct:undefined},
+      {l:L.net,         v:fd(team.net),             sub:'Total net',        c:'var(--amber)', pct:undefined},
+      {l:L.pitchPct,    v:fp(team.pitchPct),        sub:'Pitched/ran',      c:cmap(team.pitchPct,'pitch',portal),pct:team.pitchPct},
+      {l:L.closePct,    v:fp(team.closePct),        sub:'Sold/pitched',     c:cmap(team.closePct,'close',portal),pct:team.closePct},
+    ];
+  }
+
+  document.getElementById(`${px}OvMetrics`).innerHTML=metrics.map(({l,v,sub,c,pct})=>
+    `<div class="mc"><div class="mc-lbl">${l}</div><div class="mc-val" style="color:${c}">${v}</div><div class="mc-sub">${sub}</div>${pct!==undefined?spark(pct,c):''}</div>`
+  ).join('');
+
+  // Chart
+  document.getElementById(`${px}OvChart`).innerHTML=rnks.map(({rep,stats})=>{
+    const av=portal==='conf'?stats.assigned:stats.leadsRan;
+    const sw=Math.round(stats.sold/maxA*100);
+    const accentColor=portal==='conf'?'var(--gold)':'var(--red)';
+    // Green bar: conf=appointments set (assigned count), sales=pitch%
+    const gw=portal==='conf'
+      ? Math.round(av/maxA*100)                        // conf: same as assigned bar — full width for top rep
+      : Math.round(Math.min(100,stats.pitchPct));      // sales: pitch % (0-100)
+    // Label: conf shows assigned count, sales shows pitch%
+    const gLabel=portal==='conf' ? fn(av) : fp(stats.pitchPct);
+    return `<div class="crow">
+      <div class="cagent">${rep.split(' ')[0]}</div>
+      <div class="cbg">
+        <div class="cbar-wrap"><div class="cbar-fill" style="width:${gw}%;background:${portal==='conf'?'var(--green)':'var(--red)'}"></div></div>
+        <div class="cbar-wrap"><div class="cbar-fill" style="width:${sw}%;background:${portal==='conf'?accentColor:'var(--green)'}"></div></div>
+      </div>
+      <div class="cval" style="color:${accentColor}">${fn(stats.sold)}</div>
+    </div>`;
+  }).join('');
+
+  // Table
+  const thead=portal==='conf'?cThead(L):sThead(L);
+  const rows=rnks.map(({rep,stats},i)=>
+    portal==='conf'?cRepRow(rep,stats,i+1,maxS):sRepRow(rep,stats,i+1,maxS)
+  ).join('');
+  document.getElementById(`${px}OvTable`).innerHTML=thead+'<tbody>'+rows+'</tbody>';
+}
+
+// ═══════════════════════════════════════════════════════
+//  BY PERIOD
+// ═══════════════════════════════════════════════════════
+function renderByPeriod(portal){
+  const px=portal[0];
+  const L=STATE[portal].labels;
+  document.getElementById(`${px}BpContent`).innerHTML=PERIODS.map(period=>{
+    const rnks=periodRankings(portal,period);
+    const team=agg(portal,filterPeriod(portal,period));
+    const maxS=Math.max(...rnks.map(r=>r.stats.sold),1);
+    const pills=portal==='conf'
+      ?`<span class="pill">${fn(team.assigned)} assigned</span><span class="pill">${fn(team.sold)} sold</span><span class="pill">${fp(team.closePct)} close</span>`
+      :`<span class="pill">${fn(team.leadsRan)} leads ran</span><span class="pill">${fn(team.sold)} sold</span><span class="pill">${fd(team.gross)} gross</span>`;
+    const thead=portal==='conf'?cThead(L):sThead(L);
+    const rows=rnks.map(({rep,stats},i)=>
+      portal==='conf'?cRepRow(rep,stats,i+1,maxS):sRepRow(rep,stats,i+1,maxS)
+    ).join('');
+    return `<div class="psec">
+      <div class="phead"><span class="plbl">${period}</span>${pills}</div>
+      <div class="card"><div class="tbl-wrap"><table>${thead}<tbody>${rows}</tbody></table></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+//  HISTORY (month picker)
+// ═══════════════════════════════════════════════════════
+function renderHistory(portal){
+  const px=portal[0];
+  const L=STATE[portal].labels;
+  const months=monthsWithData(portal);
+  const sel=document.getElementById(`${px}HistSel`);
+  const hmKey=portal==='conf'?'_histMonthConf':'_histMonthSales';
+  let hm=portal==='conf'?_histMonthConf:_histMonthSales;
+
+  sel.innerHTML=months.map(ym=>`<option value="${ym}"${ym===hm?' selected':''}>${monthLabel(ym)}</option>`).join('');
+  if(!hm||!months.includes(hm)){ hm=months[0]||''; sel.value=hm; }
+  if(portal==='conf') _histMonthConf=hm; else _histMonthSales=hm;
+
+  const ym=sel.value;
+  if(portal==='conf') _histMonthConf=ym; else _histMonthSales=ym;
+  const lbl=monthLabel(ym);
+  const allRows=STATE[portal].entries.filter(r=>r.date.slice(0,7)===ym);
+
+  document.getElementById(`${px}HistLbl`).textContent=lbl;
+  document.getElementById(`${px}HistLbl2`).textContent=lbl;
+  document.getElementById(`${px}HistCount`).textContent=`${allRows.length} entries`;
+
+  const team=agg(portal,allRows);
+  let metrics;
+  if(portal==='conf'){
+    metrics=[
+      {l:L.assigned,v:fn(team.assigned), c:'var(--text)', pct:undefined},
+      {l:L.pitched, v:fn(team.pitched),  c:'var(--text)', pct:undefined},
+      {l:L.showed,  v:fn(team.showed),   c:'var(--text)', pct:undefined},
+      {l:L.sold,    v:fn(team.sold),     c:'var(--gold)', pct:undefined},
+      {l:L.pitchPct,v:fp(team.pitchPct), c:cmap(team.pitchPct,'pitch',portal),pct:team.pitchPct},
+      {l:L.showPct, v:fp(team.showPct),  c:cmap(team.showPct,'show',portal),  pct:team.showPct},
+      {l:L.closePct,v:fp(team.closePct), c:cmap(team.closePct,'close',portal), pct:team.closePct},
+    ];
+  } else {
+    metrics=[
+      {l:L.leadsRan,    v:fn(team.leadsRan),    c:'var(--text)',  pct:undefined},
+      {l:L.leadsPitched,v:fn(team.leadsPitched), c:'var(--text)',  pct:undefined},
+      {l:L.sold,        v:fn(team.sold),          c:'var(--blue)',  pct:undefined},
+      {l:L.gross,       v:fd(team.gross),          c:'var(--green)', pct:undefined},
+      {l:L.net,         v:fd(team.net),            c:'var(--amber)', pct:undefined},
+      {l:L.pitchPct,    v:fp(team.pitchPct),       c:cmap(team.pitchPct,'pitch',portal),pct:team.pitchPct},
+      {l:L.closePct,    v:fp(team.closePct),       c:cmap(team.closePct,'close',portal),pct:team.closePct},
+    ];
+  }
+  document.getElementById(`${px}HistMetrics`).innerHTML=metrics.map(({l,v,c,pct})=>
+    `<div class="mc"><div class="mc-lbl">${l}</div><div class="mc-val" style="color:${c}">${v}</div>${pct!==undefined?spark(pct,c):''}</div>`
+  ).join('');
+
+  const agentStats=sortReps(portal,STATE[portal].reps.map(rep=>({
+    rep,stats:agg(portal,allRows.filter(r=>r.rep===rep))
+  })));
+  const maxS=Math.max(...agentStats.map(r=>r.stats.sold),1);
+  const thead=portal==='conf'?cThead(L):sThead(L);
+  document.getElementById(`${px}HistTable`).innerHTML=thead+'<tbody>'+
+    agentStats.map(({rep,stats},i)=>portal==='conf'?cRepRow(rep,stats,i+1,maxS):sRepRow(rep,stats,i+1,maxS)).join('')+'</tbody>';
+
+  // Day-by-day
+  const [yr,mo]=ym.split('-').map(Number);
+  const daysInMonth=new Date(yr,mo,0).getDate();
+  let dayRows='';
+  for(let d=daysInMonth;d>=1;d--){
+    const ds=fmtParts(yr,mo,d);
+    const dr=allRows.filter(r=>r.date===ds);
+    const s=agg(portal,dr);
+    const has=dr.length>0;
+    const dow=new Date(yr,mo-1,d).toLocaleDateString('en-US',{weekday:'short'});
+    const dlbl=new Date(yr,mo-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    if(portal==='conf'){
+      dayRows+=`<tr style="opacity:${has?1:.25}">
+        <td style="font-size:11px">${dlbl}</td><td style="font-size:10px;color:var(--text3)">${dow}</td>
+        <td class="c">${has?dr.length:'—'}</td>
+        <td class="c">${has?fn(s.assigned):'—'}</td><td class="c">${has?fn(s.pitched):'—'}</td>
+        <td class="c">${has?fn(s.showed):'—'}</td>
+        <td class="c">${has?`<span class="sold">${fn(s.sold)}</span>`:'—'}</td>
+        <td class="c">${has?bdg(s.pitchPct,'pitch',portal):'—'}</td>
+        <td class="c">${has?bdg(s.showPct,'show',portal):'—'}</td>
+        <td class="c">${has?bdg(s.closePct,'close',portal):'—'}</td>
+      </tr>`;
+    } else {
+      dayRows+=`<tr style="opacity:${has?1:.25}">
+        <td style="font-size:11px">${dlbl}</td><td style="font-size:10px;color:var(--text3)">${dow}</td>
+        <td class="c">${has?dr.length:'—'}</td>
+        <td class="c">${has?fn(s.leadsRan):'—'}</td><td class="c">${has?fn(s.leadsPitched):'—'}</td>
+        <td class="c">${has?`<span style="font-weight:700;color:var(--red)">${fn(s.sold)}</span>`:'—'}</td>
+        <td class="c" style="color:var(--green)">${has?fd(s.gross):'—'}</td>
+        <td class="c" style="color:var(--amber)">${has?fd(s.net):'—'}</td>
+        <td class="c">${has?bdg(s.pitchPct,'pitch',portal):'—'}</td>
+        <td class="c">${has?bdg(s.closePct,'close',portal):'—'}</td>
+      </tr>`;
+    }
+  }
+  const dayHead=portal==='conf'
+    ?`<thead><tr><th>Date</th><th>Day</th><th class="c">Entries</th><th class="c">${L.assigned}</th><th class="c">${L.pitched}</th><th class="c">${L.showed}</th><th class="c">${L.sold}</th><th class="c">${L.pitchPct}</th><th class="c">${L.showPct}</th><th class="c">${L.closePct}</th></tr></thead>`
+    :`<thead><tr><th>Date</th><th>Day</th><th class="c">Entries</th><th class="c">${L.leadsRan}</th><th class="c">${L.leadsPitched}</th><th class="c">${L.sold}</th><th class="c">${L.gross}</th><th class="c">${L.net}</th><th class="c">${L.pitchPct}</th><th class="c">${L.closePct}</th></tr></thead>`;
+  document.getElementById(`${px}HistDayTable`).innerHTML=dayHead+'<tbody>'+dayRows+'</tbody>';
+}
+
+// ═══════════════════════════════════════════════════════
+//  REP DETAIL
+// ═══════════════════════════════════════════════════════
+function gotoRep(portal,name){
+  if(portal==='conf') _dagentConf=name; else _dagentSales=name;
+  sv(`${portal[0]}-agent`,document.querySelector(`#nav-${portal} [data-view="${portal[0]}-agent"]`),portal);
+}
+
+function renderRepDetail(portal){
+  const px=portal[0];
+  const L=STATE[portal].labels;
+  const dagent=portal==='conf'?_dagentConf:_dagentSales;
+  const sel=document.getElementById(`${px}RepSel`);
+  const rep=dagent||STATE[portal].reps[0]||'';
+  if(portal==='conf') _dagentConf=rep; else _dagentSales=rep;
+
+  sel.innerHTML=STATE[portal].reps.map(a=>
+    `<option value="${a}"${a===rep?' selected':''}>${a}</option>`
+  ).join('');
+
+  // Period cards
+  document.getElementById(`${px}RepPCards`).innerHTML=PERIODS.map(period=>{
+    const s=agg(portal,filterPeriod(portal,period,rep));
+    if(portal==='conf'){
+      return `<div class="pc"><div class="pc-lbl">${period}</div>
+        <div class="pc-grid">
+          <div><div class="pc-sl">${L.assigned}</div><div class="pc-sv">${fn(s.assigned)}</div></div>
+          <div><div class="pc-sl">${L.pitched}</div><div class="pc-sv">${fn(s.pitched)}</div></div>
+          <div><div class="pc-sl">${L.showed}</div><div class="pc-sv">${fn(s.showed)}</div></div>
+          <div><div class="pc-sl">${L.sold}</div><div class="pc-sv" style="color:var(--gold)">${fn(s.sold)}</div></div>
+        </div>
+        <div class="badge-row">${bdg(s.pitchPct,'pitch',portal)} ${bdg(s.showPct,'show',portal)} ${bdg(s.closePct,'close',portal)}</div>
+      </div>`;
+    } else {
+      return `<div class="pc"><div class="pc-lbl">${period}</div>
+        <div class="pc-grid">
+          <div><div class="pc-sl">${L.leadsRan}</div><div class="pc-sv">${fn(s.leadsRan)}</div></div>
+          <div><div class="pc-sl">${L.leadsPitched}</div><div class="pc-sv">${fn(s.leadsPitched)}</div></div>
+          <div><div class="pc-sl">${L.sold}</div><div class="pc-sv" style="color:var(--red)">${fn(s.sold)}</div></div>
+          <div><div class="pc-sl">${L.gross}</div><div class="pc-sv" style="color:var(--green);font-size:1rem">${fd(s.gross)}</div></div>
+          <div><div class="pc-sl">${L.net}</div><div class="pc-sv" style="color:var(--amber);font-size:1rem">${fd(s.net)}</div></div>
+          <div></div>
+        </div>
+        <div class="badge-row">${bdg(s.pitchPct,'pitch',portal)} ${bdg(s.closePct,'close',portal)}</div>
+      </div>`;
+    }
+  }).join('');
+
+  // All-time history by month
+  const allDates=[...new Set(STATE[portal].entries.filter(r=>r.rep===rep).map(r=>r.date.slice(0,7)))].sort().reverse();
+  const now=new Date();
+  const nowYm=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  if(!allDates.includes(nowYm)) allDates.unshift(nowYm);
+
+  let histRows='';
+  allDates.forEach(ym=>{
+    const [yr,mo]=ym.split('-').map(Number);
+    const mLabel=new Date(yr,mo-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    const mRows=STATE[portal].entries.filter(r=>r.date.slice(0,7)===ym&&r.rep===rep);
+    const ms=agg(portal,mRows);
+    const daysInM=new Date(yr,mo,0).getDate();
+
+    if(portal==='conf'){
+      histRows+=`<tr style="background:var(--s3)">
+        <td colspan="2" style="font-size:10px;font-weight:600;color:var(--gold);letter-spacing:1px;text-transform:uppercase">${mLabel}</td>
+        <td class="c" style="color:var(--text2)">${fn(ms.assigned)}</td>
+        <td class="c" style="color:var(--text2)">${fn(ms.pitched)}</td>
+        <td class="c" style="color:var(--text2)">${fn(ms.showed)}</td>
+        <td class="c" style="font-weight:700;color:var(--gold)">${fn(ms.sold)}</td>
+        <td class="c">${bdg(ms.pitchPct,'pitch',portal)}</td>
+        <td class="c">${bdg(ms.showPct,'show',portal)}</td>
+        <td class="c">${bdg(ms.closePct,'close',portal)}</td>
+      </tr>`;
+    } else {
+      histRows+=`<tr style="background:var(--s3)">
+        <td colspan="2" style="font-size:10px;font-weight:600;color:var(--red);letter-spacing:1px;text-transform:uppercase">${mLabel}</td>
+        <td class="c" style="color:var(--text2)">${fn(ms.leadsRan)}</td>
+        <td class="c" style="color:var(--text2)">${fn(ms.leadsPitched)}</td>
+        <td class="c" style="font-weight:700;color:var(--red)">${fn(ms.sold)}</td>
+        <td class="c" style="color:var(--green)">${fd(ms.gross)}</td>
+        <td class="c" style="color:var(--amber)">${fd(ms.net)}</td>
+        <td class="c">${bdg(ms.pitchPct,'pitch',portal)}</td>
+        <td class="c">${bdg(ms.closePct,'close',portal)}</td>
+      </tr>`;
+    }
+
+    for(let d=daysInM;d>=1;d--){
+      const ds=fmtParts(yr,mo,d);
+      const dr=STATE[portal].entries.filter(r=>r.date===ds&&r.rep===rep);
+      const s=agg(portal,dr);
+      const has=dr.length>0;
+      const dlbl=new Date(yr,mo-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      const dow=new Date(yr,mo-1,d).toLocaleDateString('en-US',{weekday:'short'});
+      if(portal==='conf'){
+        histRows+=`<tr style="opacity:${has?1:.2}">
+          <td style="font-size:11px;color:var(--text2);padding-left:18px">${dlbl}</td>
+          <td style="font-size:10px;color:var(--text3)">${dow}</td>
+          <td class="c">${has?fn(s.assigned):'—'}</td><td class="c">${has?fn(s.pitched):'—'}</td>
+          <td class="c">${has?fn(s.showed):'—'}</td>
+          <td class="c">${has?`<span class="sold">${fn(s.sold)}</span>`:'—'}</td>
+          <td class="c">${has?bdg(s.pitchPct,'pitch',portal):'—'}</td>
+          <td class="c">${has?bdg(s.showPct,'show',portal):'—'}</td>
+          <td class="c">${has?bdg(s.closePct,'close',portal):'—'}</td>
+        </tr>`;
+      } else {
+        histRows+=`<tr style="opacity:${has?1:.2}">
+          <td style="font-size:11px;color:var(--text2);padding-left:18px">${dlbl}</td>
+          <td style="font-size:10px;color:var(--text3)">${dow}</td>
+          <td class="c">${has?fn(s.leadsRan):'—'}</td><td class="c">${has?fn(s.leadsPitched):'—'}</td>
+          <td class="c">${has?`<span style="font-weight:700;color:var(--red)">${fn(s.sold)}</span>`:'—'}</td>
+          <td class="c" style="color:var(--green)">${has?fd(s.gross):'—'}</td>
+          <td class="c" style="color:var(--amber)">${has?fd(s.net):'—'}</td>
+          <td class="c">${has?bdg(s.pitchPct,'pitch',portal):'—'}</td>
+          <td class="c">${has?bdg(s.closePct,'close',portal):'—'}</td>
+        </tr>`;
+      }
+    }
+  });
+
+  const histHead=portal==='conf'
+    ?`<thead><tr><th>Date</th><th>Day</th><th class="c">${L.assigned}</th><th class="c">${L.pitched}</th><th class="c">${L.showed}</th><th class="c">${L.sold}</th><th class="c">${L.pitchPct}</th><th class="c">${L.showPct}</th><th class="c">${L.closePct}</th></tr></thead>`
+    :`<thead><tr><th>Date</th><th>Day</th><th class="c">${L.leadsRan}</th><th class="c">${L.leadsPitched}</th><th class="c">${L.sold}</th><th class="c">${L.gross}</th><th class="c">${L.net}</th><th class="c">${L.pitchPct}</th><th class="c">${L.closePct}</th></tr></thead>`;
+  document.getElementById(`${px}RepHistTable`).innerHTML=histHead+'<tbody>'+histRows+'</tbody>';
+}
+
+// ═══════════════════════════════════════════════════════
+//  LOG ENTRY
+// ═══════════════════════════════════════════════════════
+function renderLog(portal){
+  const px=portal[0];
+  const di=document.getElementById(`${px}FDate`);
+  if(!di.value) di.value=todayStr();
+  const repSel=document.getElementById(portal==='conf'?'cFAgent':'sFRep');
+  repSel.innerHTML=STATE[portal].reps.map(a=>`<option value="${a}">${a}</option>`).join('');
+  renderLogTable(portal);
+}
+
+function renderLogTable(portal){
+  const px=portal[0];
+  const L=STATE[portal].labels;
+  const recent=[...STATE[portal].entries].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id).slice(0,60);
+
+  let thead,rows;
+  if(portal==='conf'){
+    thead=`<thead><tr><th>Date</th><th>Agent</th><th class="c">${L.assigned}</th><th class="c">${L.pitched}</th><th class="c">${L.showed}</th><th class="c">${L.sold}</th><th class="c">${L.pitchPct}</th><th class="c">${L.showPct}</th><th class="c">${L.closePct}</th><th></th></tr></thead>`;
+    rows=recent.map(r=>{
+      const p=r.assigned>0?r.pitched/r.assigned*100:0;
+      const s=r.pitched>0?r.showed/r.pitched*100:0;
+      const c=r.showed>0?r.sold/r.showed*100:0;
+      return `<tr><td style="font-size:11px">${r.date}</td><td style="font-weight:600;color:var(--text)">${r.rep}</td>
+        <td class="c">${r.assigned}</td><td class="c">${r.pitched}</td><td class="c">${r.showed}</td>
+        <td class="c"><span class="sold">${r.sold}</span></td>
+        <td class="c">${bdg(p,'pitch',portal)}</td><td class="c">${bdg(s,'show',portal)}</td><td class="c">${bdg(c,'close',portal)}</td>
+        <td class="c"><button class="btn btn-sm btn-danger" onclick="delEntry('${portal}',${r.id})">Remove</button></td>
+      </tr>`;
+    }).join('');
+  } else {
+    thead=`<thead><tr><th>Date</th><th>Rep</th><th class="c">${L.leadsRan}</th><th class="c">${L.leadsPitched}</th><th class="c">${L.sold}</th><th class="c">${L.gross}</th><th class="c">${L.net}</th><th class="c">${L.pitchPct}</th><th class="c">${L.closePct}</th><th></th></tr></thead>`;
+    rows=recent.map(r=>{
+      const p=r.leadsRan>0?(r.leadsPitched||0)/r.leadsRan*100:0;
+      const c=(r.leadsPitched||0)>0?(r.sold||0)/(r.leadsPitched||0)*100:0;
+      return `<tr><td style="font-size:11px">${r.date}</td><td style="font-weight:600;color:var(--text)">${r.rep}</td>
+        <td class="c">${r.leadsRan}</td><td class="c">${r.leadsPitched||0}</td>
+        <td class="c"><span style="font-weight:700;color:var(--red)">${r.sold||0}</span></td>
+        <td class="c" style="color:var(--green)">${fd(r.gross||0)}</td>
+        <td class="c" style="color:var(--amber)">${fd(r.net||0)}</td>
+        <td class="c">${bdg(p,'pitch',portal)}</td><td class="c">${bdg(c,'close',portal)}</td>
+        <td class="c"><button class="btn btn-sm btn-danger" onclick="delEntry('${portal}',${r.id})">Remove</button></td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById(`${px}LogTable`).innerHTML=thead+'<tbody>'+rows+'</tbody>';
+}
+
+function saveEntry(portal){
+  const px=portal[0];
+  const nv=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
+  const date=document.getElementById(`${px}FDate`).value;
+  const msg=document.getElementById(`${px}FMsg`);
+  if(!date){ msg.className='ferr'; msg.textContent='Select a date.'; return; }
+
+  let entry={id:STATE[portal].nextId++, date};
+
+  if(portal==='conf'){
+    const rep=document.getElementById('cFAgent').value;
+    if(!rep){ msg.className='ferr'; msg.textContent='Select an agent.'; return; }
+    const assigned=Math.round(nv('cFAssigned')),pitched=Math.round(nv('cFPitched')),
+          showed=Math.round(nv('cFShowed')),  sold=Math.round(nv('cFSold'));
+    entry={...entry,rep,assigned,pitched,showed,sold};
+    ['cFAssigned','cFPitched','cFShowed','cFSold'].forEach(id=>document.getElementById(id).value='');
+  } else {
+    const rep=document.getElementById('sFRep').value;
+    if(!rep){ msg.className='ferr'; msg.textContent='Select a rep.'; return; }
+    const leadsRan=Math.round(nv('sFLeadsRan')),leadsPitched=Math.round(nv('sFLeadsPitched')),
+          sold=Math.round(nv('sFSold')), gross=nv('sFGross'), net=nv('sFNet');
+    entry={...entry,rep,leadsRan,leadsPitched,sold,gross,net};
+    ['sFLeadsRan','sFLeadsPitched','sFSold','sFGross','sFNet'].forEach(id=>document.getElementById(id).value='');
+  }
+
+  STATE[portal].entries.push(entry);
+  msg.className='fok'; msg.textContent='Saved.';
+  setTimeout(()=>msg.textContent='',2200);
+  renderLogTable(portal);
+  renderOverview(portal);
+  updateKpi(portal);
+  writeRows(portal);
+  toast('Entry saved — syncing to all users.');
+}
+
+function delEntry(portal,id){
+  openConfirm('Remove Entry','Remove this entry for everyone? Cannot be undone.',()=>{
+    STATE[portal].entries=STATE[portal].entries.filter(r=>r.id!==id);
+    writeRows(portal); renderLogTable(portal); updateKpi(portal); toast('Entry removed.');
+  });
+}
+
+function exportCSV(portal){
+  const L=STATE[portal].labels;
+  let hdrs,rows;
+  if(portal==='conf'){
+    hdrs=['Date','Agent','Assigned','Pitched','Showed','Sold','Pitch%','Show%','Close%'];
+    rows=STATE[portal].entries.map(r=>{
+      const p=(r.assigned>0?r.pitched/r.assigned*100:0).toFixed(1);
+      const s=(r.pitched>0?r.showed/r.pitched*100:0).toFixed(1);
+      const c=(r.showed>0?r.sold/r.showed*100:0).toFixed(1);
+      return [r.date,`"${r.rep}"`,r.assigned,r.pitched,r.showed,r.sold,p,s,c].join(',');
+    });
+  } else {
+    hdrs=['Date','Rep','Leads Ran','Leads Pitched','Sold','Gross','Net','Pitch%','Close%'];
+    rows=STATE[portal].entries.map(r=>{
+      const p=((r.leadsRan||0)>0?(r.leadsPitched||0)/(r.leadsRan||1)*100:0).toFixed(1);
+      const c=((r.leadsPitched||0)>0?(r.sold||0)/(r.leadsPitched||1)*100:0).toFixed(1);
+      return [r.date,`"${r.rep}"`,r.leadsRan||0,r.leadsPitched||0,r.sold||0,(r.gross||0).toFixed(2),(r.net||0).toFixed(2),p,c].join(',');
+    });
+  }
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([hdrs.join(','),...rows].join('\n'));
+  a.download=`${portal}_data.csv`; a.click();
+}
+
+// ═══════════════════════════════════════════════════════
+//  MANAGE TEAM
+// ═══════════════════════════════════════════════════════
+function renderTeam(portal){
+  const px=portal[0];
+  document.getElementById(`${px}RosterTitle`).textContent=`Roster — ${STATE[portal].reps.length} ${portal==='conf'?'Agents':'Reps'}`;
+  document.getElementById(`${px}RosterGrid`).innerHTML=STATE[portal].reps.map(rep=>{
+    const count=STATE[portal].entries.filter(e=>e.rep===rep).length;
+    const esc=rep.replace(/'/g,"\\'");
+    return `<div class="rcard">
+      <div class="rleft">${avHtml(rep,99)}<div style="min-width:0"><div class="rname">${rep}</div><div class="rsub">${count} entries</div></div></div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button class="btn btn-sm" onclick="openRepEdit('${portal}','${esc}')">Edit</button>
+        <button class="btn btn-sm btn-danger" onclick="removeRep('${portal}','${esc}')">Remove</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addRep(portal){
+  const px=portal[0];
+  const inp=document.getElementById(`${px}NewRep`);
+  const msg=document.getElementById(`${px}RepMsg`);
+  const name=inp.value.trim();
+  if(!name){ msg.style.color='var(--red)'; msg.textContent='Enter a name.'; return; }
+  if(STATE[portal].reps.includes(name)){ msg.style.color='var(--red)'; msg.textContent='Already exists.'; return; }
+  STATE[portal].reps.push(name); writeSettings(portal);
+  inp.value=''; msg.textContent='';
+  renderTeam(portal); toast(`${name} added.`);
+}
+
+function removeRep(portal,name){
+  openConfirm('Remove Rep',`Remove "${name}"? Entries are preserved.`,()=>{
+    STATE[portal].reps=STATE[portal].reps.filter(r=>r!==name);
+    writeSettings(portal); renderTeam(portal); toast(`${name} removed.`);
+  });
+}
+
+function openRepEdit(portal,name){
+  _editingPortal=portal; _editingRep=name;
+  document.getElementById('editRepInput').value=name;
+  document.getElementById('editRepModal').style.display='flex';
+  setTimeout(()=>{const el=document.getElementById('editRepInput');el.focus();el.select();},60);
+}
+
+function saveRepEdit(){
+  const n=document.getElementById('editRepInput').value.trim();
+  const portal=_editingPortal;
+  if(!n){ toast('Enter a name.','error'); return; }
+  if(n!==_editingRep&&STATE[portal].reps.includes(n)){ toast('Name already exists.','error'); return; }
+  const idx=STATE[portal].reps.indexOf(_editingRep);
+  if(idx>-1) STATE[portal].reps[idx]=n;
+  STATE[portal].entries=STATE[portal].entries.map(r=>r.rep===_editingRep?{...r,rep:n}:r);
+  writeRows(portal); writeSettings(portal); cm('editRepModal');
+  renderTeam(portal); renderLog(portal); updateKpi(portal);
+  toast(`Renamed to "${n}" — synced for everyone.`);
+}
+
+// ═══════════════════════════════════════════════════════
+//  SETTINGS
+// ═══════════════════════════════════════════════════════
+function renderSettings(portal){
+  const px=portal[0];
+  const t=STATE[portal].thresholds;
+  const threshKeys=portal==='conf'
+    ?[{key:'pitch',lbl:'Pitch %'},{key:'show',lbl:'Show %'},{key:'close',lbl:'Close %'}]
+    :[{key:'pitch',lbl:'Pitch %'},{key:'close',lbl:'Close %'}];
+
+  document.getElementById(`${px}ThreshGrid`).innerHTML=threshKeys.map(({key,lbl})=>
+    `<div class="tcard"><h3>${lbl}</h3>
+      <div class="trow"><label>Lo (amber floor)</label><input type="number" id="${px}T-${key}-lo" value="${(t[key]||{lo:30}).lo}" min="0" max="100">%</div>
+      <div class="trow"><label>Hi (green floor)</label><input type="number" id="${px}T-${key}-hi" value="${(t[key]||{hi:60}).hi}" min="0" max="100">%</div>
+    </div>`
+  ).join('');
+
+  const L=STATE[portal].labels;
+  const labelKeys=portal==='conf'
+    ?[['assigned',L.assigned],['pitched',L.pitched],['showed',L.showed],['sold',L.sold],['pitchPct',L.pitchPct],['showPct',L.showPct],['closePct',L.closePct]]
+    :[['leadsRan',L.leadsRan],['leadsPitched',L.leadsPitched],['sold',L.sold],['gross',L.gross],['net',L.net],['pitchPct',L.pitchPct],['closePct',L.closePct]];
+  document.getElementById(`${px}LabelGrid`).innerHTML=labelKeys.map(([k,v])=>
+    `<div><label class="flabel">${k}</label><input class="finput" id="${px}Lbl-${k}" value="${v}"></div>`
+  ).join('');
+}
+
+function saveThresholds(portal){
+  const px=portal[0];
+  const keys=portal==='conf'?['pitch','show','close']:['pitch','close'];
+  keys.forEach(k=>{
+    STATE[portal].thresholds[k]={
+      lo:parseInt(document.getElementById(`${px}T-${k}-lo`).value)||0,
+      hi:parseInt(document.getElementById(`${px}T-${k}-hi`).value)||0,
+    };
+  });
+  writeSettings(portal); toast('Thresholds saved — synced for everyone.');
+}
+
+function saveLabels(portal){
+  const px=portal[0];
+  const keys=portal==='conf'
+    ?['assigned','pitched','showed','sold','pitchPct','showPct','closePct']
+    :['leadsRan','leadsPitched','sold','gross','net','pitchPct','closePct'];
+  keys.forEach(k=>{
+    const v=document.getElementById(`${px}Lbl-${k}`)?.value.trim();
+    if(v) STATE[portal].labels[k]=v;
+  });
+  writeSettings(portal); toast('Labels saved — synced for everyone.');
+}
+
+// ── Arena default watch image (base64 embedded) ─────────
+const _arenaDefaultImg = 'data:image/webp;base64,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';
+
+// ═══════════════════════════════════════════════════════
+//  THE ARENA
+// ═══════════════════════════════════════════════════════
+const ARENA_IMG_KEY = 'arenaWatchImg';
+
+function renderArena(){
+  // Load persisted image if any
+  const saved = localStorage.getItem(ARENA_IMG_KEY);
+  const img = document.getElementById('arenaWatchImg');
+  if(img){
+    img.src = saved || _arenaDefaultImg;
+  }
+
+  // Build leaderboard from current month's entries (NIS = net $)
+  const board = document.getElementById('arenaBoard');
+  const updated = document.getElementById('arenaUpdated');
+  if(!board) return;
+
+  const now = new Date();
+  const ym = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const monthRows = STATE.sales.entries.filter(r => r.date && r.date.startsWith(ym));
+
+  const rankings = STATE.sales.reps.map(rep => {
+    const rows = monthRows.filter(r => r.rep === rep);
+    const net = rows.reduce((s,r) => s + (r.net||0), 0);
+    return { rep, net };
+  }).sort((a,b) => b.net - a.net);
+
+  const maxNet = rankings[0]?.net || 1;
+
+  const medals = ['🥇','🥈','🥉'];
+  const rankColors = ['var(--red)','#C0C0C0','#CD7F32'];
+  const barColors  = ['var(--red)','#999','#8B6344'];
+
+  if(rankings.length === 0){
+    board.innerHTML = '<div style="color:var(--text3);font-size:12px;padding:14px 0">No reps on the roster yet. Add reps in Manage Team to see standings.</div>';
+    return;
+  }
+
+  board.innerHTML = rankings.map(({rep, net}, i) => {
+    const rank = i + 1;
+    const pct  = maxNet > 0 ? Math.min(100, net / maxNet * 100) : 0;
+    const medal = medals[i] || `#${rank}`;
+    const color = rankColors[i] || 'var(--text3)';
+    const bar   = barColors[i]  || 'var(--border2)';
+    const rowCls = rank <= 3 ? `rank-${rank}` : '';
+    const nisStr = net > 0 ? '$' + net.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
+    return `<div class="arena-row ${rowCls}">
+      <div class="arena-rank" style="color:${color}">${medal}</div>
+      ${avHtml(rep, rank)}
+      <div class="arena-name">${rep}${rank===1 && net > 0 ? '<span class="top-pip" style="background:var(--red);color:#fff">Leader</span>':''}
+      </div>
+      <div class="arena-nis" style="color:${color}">${nisStr}</div>
+      <div class="arena-bar-wrap"><div class="arena-bar" style="width:${pct}%;background:${bar}"></div></div>
+    </div>`;
+  }).join('');
+
+  if(updated) updated.textContent = 'Updated ' + new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+}
+
+// Image upload handlers
+function arenaImageSelected(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const src = e.target.result;
+    document.getElementById('arenaWatchImg').src = src;
+    try{ localStorage.setItem(ARENA_IMG_KEY, src); } catch(e){}
+    toast('Prize image updated.');
+  };
+  reader.readAsDataURL(file);
+}
+function arenaDragOver(e){
+  e.preventDefault();
+  document.getElementById('arenaDropZone').classList.add('arena-drop-active');
+}
+function arenaDragLeave(){
+  document.getElementById('arenaDropZone').classList.remove('arena-drop-active');
+}
+function arenaDrop(e){
+  e.preventDefault();
+  document.getElementById('arenaDropZone').classList.remove('arena-drop-active');
+  const file = e.dataTransfer.files[0];
+  if(!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const src = ev.target.result;
+    document.getElementById('arenaWatchImg').src = src;
+    try{ localStorage.setItem(ARENA_IMG_KEY, src); } catch(e){}
+    toast('Prize image updated.');
+  };
+  reader.readAsDataURL(file);
+}
+
+// ═══════════════════════════════════════════════════════
+//  RESET
+// ═══════════════════════════════════════════════════════
+function confirmReset(portal){
+  openConfirm('Clear All Data',
+    `Clear ALL ${portal==='conf'?'confirmation':'sales'} entries for everyone? Cannot be undone.`,()=>{
+    STATE[portal].entries=[]; STATE[portal].nextId=1;
+    writeRows(portal); renderAll(portal); toast('All entries cleared.');
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════════
+(function boot(){
+  // Init calendar dates
+  CAL.conf.date  = localToday();
+  CAL.sales.date = localToday();
+  window.addEventListener('DOMContentLoaded', initApp);
+})();
+</script>
+</body>
+</html>
